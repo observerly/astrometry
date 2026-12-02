@@ -35,6 +35,12 @@ const SAEMUNDSSON_REFERENCE_PRESSURE = 101000
 
 /*****************************************************************************************************************/
 
+// The correction (in arcminutes) that zeroes Sæmundsson's formula at the zenith, e.g., Meeus'
+// +0.0019279' (Astronomical Algorithms, 2nd ed., Chapter 16), stated to the precision of a double:
+const SAEMUNDSSON_ZENITH_CORRECTION = 0.00192792040346393
+
+/*****************************************************************************************************************/
+
 /**
  *
  * The temperature of the air at the surface of the Earth (in Kelvin) an observation is taken to be
@@ -110,9 +116,10 @@ export function getRefraction(
   // The temperature, in Kelvin:
   const T = temperature
 
-  // Get the atmospheric refraction in degrees, corrected for temperature and pressure:
+  // Get the atmospheric refraction in degrees, corrected to zero at the zenith, and then corrected
+  // for temperature and pressure:
   const R =
-    (1.02 / Math.tan(radians(alt + 10.3 / (alt + 5.11))) / 60) *
+    ((1.02 / Math.tan(radians(alt + 10.3 / (alt + 5.11))) + SAEMUNDSSON_ZENITH_CORRECTION) / 60) *
     (P / SAEMUNDSSON_REFERENCE_PRESSURE) *
     (SAEMUNDSSON_REFERENCE_TEMPERATURE / T)
 

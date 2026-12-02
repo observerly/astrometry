@@ -59,14 +59,17 @@ describe('getRefraction', () => {
 
     // At a temperature of 283.15 K and a pressure of one standard atmosphere, 101325 Pa:
     const R = getRefraction(target, 283.15, 101325)
-    expect(R).toBeCloseTo(0.005241944904848531, 9)
+    // N.B. Including the correction to zero at the zenith of Meeus, 0.0019279' × 101325 / 101000:
+    expect(R).toBeCloseTo(0.005274180306644074, 9)
   })
 
   it("should be Sæmundsson's formula as stated at its reference conditions of 283.15 K and 101000 Pa", () => {
     // Sæmundsson's formula is stated at a temperature of 283.15 K and a pressure of 101000 Pa
     // (Meeus, Astronomical Algorithms, Chapter 16), and so it is unscaled at those conditions:
     for (const alt of [-0.57, 0, 10, 45, 89]) {
-      const R = 1.02 / Math.tan(((alt + 10.3 / (alt + 5.11)) * Math.PI) / 180) / 60
+      // N.B. Including the correction to zero at the zenith of Meeus, to the precision of a double:
+      const R =
+        (1.02 / Math.tan(((alt + 10.3 / (alt + 5.11)) * Math.PI) / 180) + 0.00192792040346393) / 60
 
       expect(getRefraction({ alt, az: 0 }, 283.15, 101000)).toBe(R)
     }
@@ -138,6 +141,212 @@ describe('getRefraction', () => {
       )
     }
   })
+
+  it('should return no refraction for an object at the zenith at the default conditions', () => {
+    // The light of an object at the zenith meets the layers of the atmosphere at normal incidence,
+    // e.g., it is not bent, and so there is no refraction to correct for:
+    expect(getRefraction({ alt: 90, az: 0 })).toBeCloseTo(0, 12)
+  })
+
+  it.each([
+    {
+      temperature: 283.15,
+      pressure: 101000
+    },
+    {
+      temperature: 273.15,
+      pressure: 61500
+    },
+    {
+      temperature: 303.15,
+      pressure: 103000
+    },
+    {
+      temperature: 253.15,
+      pressure: 50000
+    }
+  ])(
+    'should return no refraction for an object at the zenith at $temperature K and $pressure Pa',
+    ({ temperature, pressure }) => {
+      // The refraction at the zenith is zero before it is scaled for the temperature and the
+      // pressure, and so it is zero whatever the conditions the observation is made at:
+      expect(getRefraction({ alt: 90, az: 0 }, temperature, pressure)).toBeCloseTo(0, 12)
+    }
+  )
+
+  it.each([
+    {
+      altitude: 90,
+      lowerAltitude: 89.999
+    },
+    {
+      altitude: 89.999,
+      lowerAltitude: 89.99
+    },
+    {
+      altitude: 89.99,
+      lowerAltitude: 89.95
+    },
+    {
+      altitude: 89.95,
+      lowerAltitude: 89.9
+    },
+    {
+      altitude: 89.9,
+      lowerAltitude: 89.89
+    },
+    {
+      altitude: 89.89,
+      lowerAltitude: 89.88
+    },
+    {
+      altitude: 89.88,
+      lowerAltitude: 89.85
+    },
+    {
+      altitude: 89.85,
+      lowerAltitude: 89.75
+    },
+    {
+      altitude: 89.75,
+      lowerAltitude: 89.5
+    },
+    {
+      altitude: 89.5,
+      lowerAltitude: 89
+    },
+    {
+      altitude: 89,
+      lowerAltitude: 88.5
+    },
+    {
+      altitude: 88.5,
+      lowerAltitude: 88
+    },
+    {
+      altitude: 88,
+      lowerAltitude: 87.5
+    },
+    {
+      altitude: 87.5,
+      lowerAltitude: 87
+    },
+    {
+      altitude: 87,
+      lowerAltitude: 86.5
+    },
+    {
+      altitude: 86.5,
+      lowerAltitude: 86
+    },
+    {
+      altitude: 86,
+      lowerAltitude: 85.5
+    },
+    {
+      altitude: 85.5,
+      lowerAltitude: 85
+    },
+    {
+      altitude: 85,
+      lowerAltitude: 84.5
+    },
+    {
+      altitude: 84.5,
+      lowerAltitude: 84
+    },
+    {
+      altitude: 84,
+      lowerAltitude: 83.5
+    },
+    {
+      altitude: 83.5,
+      lowerAltitude: 83
+    },
+    {
+      altitude: 83,
+      lowerAltitude: 82.5
+    },
+    {
+      altitude: 82.5,
+      lowerAltitude: 82
+    },
+    {
+      altitude: 82,
+      lowerAltitude: 81.5
+    },
+    {
+      altitude: 81.5,
+      lowerAltitude: 81
+    },
+    {
+      altitude: 81,
+      lowerAltitude: 80.5
+    },
+    {
+      altitude: 80.5,
+      lowerAltitude: 80
+    }
+  ])(
+    'should be non-negative at $altitude° and rise as the altitude falls to $lowerAltitude°',
+    ({ altitude, lowerAltitude }) => {
+      // The refraction lifts an object towards the zenith, and never pushes it away from it, e.g.,
+      // it is non-negative up to and including the zenith, and grows towards the horizon:
+      const R = getRefraction({ alt: altitude, az: 0 })
+
+      expect(R).toBeGreaterThanOrEqual(0)
+
+      expect(getRefraction({ alt: lowerAltitude, az: 0 })).toBeGreaterThan(R)
+    }
+  )
+
+  it.each([
+    {
+      altitude: 0,
+      temperature: 283.15,
+      pressure: 101000
+    },
+    {
+      altitude: 45,
+      temperature: 283.15,
+      pressure: 101000
+    },
+    {
+      altitude: 0,
+      temperature: 283.15,
+      pressure: 101325
+    },
+    {
+      altitude: 45,
+      temperature: 283.15,
+      pressure: 101325
+    },
+    {
+      altitude: 0,
+      temperature: 273.15,
+      pressure: 61500
+    },
+    {
+      altitude: 45,
+      temperature: 273.15,
+      pressure: 61500
+    }
+  ])(
+    "should agree with Sæmundsson's formula to within 0.002 arcminutes at $altitude° at $temperature K and $pressure Pa",
+    ({ altitude, temperature, pressure }) => {
+      // Sæmundsson's formula as stated (Meeus, Astronomical Algorithms, Chapter 16), in arcminutes,
+      // scaled for the temperature and the pressure from its reference conditions of 283.15 K and
+      // 101000 Pa:
+      const R =
+        (1.02 / Math.tan(((altitude + 10.3 / (altitude + 5.11)) * Math.PI) / 180)) *
+        (pressure / 101000) *
+        (283.15 / temperature)
+
+      expect(
+        Math.abs(getRefraction({ alt: altitude, az: 0 }, temperature, pressure) * 60 - R)
+      ).toBeLessThanOrEqual(0.002)
+    }
+  )
 })
 
 /*****************************************************************************************************************/
@@ -165,6 +374,39 @@ describe('getCorrectionToHorizontalForRefractione', () => {
     expect(alt).toBeGreaterThanOrEqual(72.78762223276202)
     expect(alt).toBeLessThanOrEqual(73.0)
   })
+
+  it('should leave an object at the zenith at the zenith at the default conditions', () => {
+    // There is no refraction at the zenith, and so the correction leaves the object where it is:
+    const { alt, az } = getCorrectionToHorizontalForRefraction({ alt: 90, az: 0 })
+
+    expect(alt).toBeCloseTo(90, 12)
+
+    expect(az).toBe(0)
+  })
+
+  it.each([
+    {
+      az: 45,
+      temperature: 273.15,
+      pressure: 61500
+    },
+    {
+      az: 180,
+      temperature: 303.15,
+      pressure: 103000
+    }
+  ])(
+    'should leave an object at the zenith at the zenith at $temperature K and $pressure Pa',
+    ({ az, temperature, pressure }) => {
+      // There is no refraction at the zenith whatever the conditions, and so the correction leaves
+      // the object where it is:
+      const target = getCorrectionToHorizontalForRefraction({ alt: 90, az }, temperature, pressure)
+
+      expect(target.alt).toBeCloseTo(90, 12)
+
+      expect(target.az).toBe(az)
+    }
+  )
 })
 
 /*****************************************************************************************************************/
