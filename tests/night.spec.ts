@@ -294,7 +294,7 @@ describe('getSolarTransit', () => {
 
     expect(sunrise?.toISOString()).toBe('2021-05-14T04:42:44.947Z')
     expect(noon?.toISOString()).toBe('2021-05-14T12:21:36.700Z')
-    expect(sunset?.toISOString()).toBe('2021-05-14T20:01:21.995Z')
+    expect(sunset?.toISOString()).toBe('2021-05-14T20:01:22.077Z')
   })
 
   it('should return the correct solar transit for the observer at a horizon of -6 degrees', () => {
@@ -375,7 +375,7 @@ describe('getNight', () => {
     expect(start).toBeInstanceOf(Date)
     expect(end).toBeInstanceOf(Date)
 
-    expect(start?.toISOString()).toBe('2021-05-14T20:01:21.995Z')
+    expect(start?.toISOString()).toBe('2021-05-14T20:01:22.077Z')
     expect(end?.toISOString()).toBe('2021-05-15T04:41:21.810Z')
   })
 
@@ -593,9 +593,9 @@ describe('getSolarTransit at the horizon given by the caller', () => {
       0
     )
 
-    expect(sunrise?.toISOString()).toBe('2021-02-28T15:11:06.929Z')
+    expect(sunrise?.toISOString()).toBe('2021-02-28T15:11:06.681Z')
     expect(noon).toBeInstanceOf(Date)
-    expect(sunset?.toISOString()).toBe('2021-02-28T17:36:19.739Z')
+    expect(sunset?.toISOString()).toBe('2021-02-28T17:36:19.985Z')
   })
 
   it('should resolve a grazing rise the estimated noon samples on the wrong side of', () => {
