@@ -485,7 +485,7 @@ describe('findPlanetaryConjunction()', () => {
       stepMinutes: 20
     })
 
-    expect(expected?.datetime).toEqual(new Date('2023-02-27T04:40:00Z'))
+    expect(expected).toMatchObject({ datetime: new Date('2023-02-27T04:40:00Z') })
 
     expect(findPlanetaryConjunction(interval, { latitude, longitude }, planets)).toEqual(expected)
 
@@ -545,7 +545,7 @@ describe('findPlanetaryConjunction()', () => {
           planets,
           { stepMinutes }
         )
-      ).toBeUndefined()
+      ).toBe(false)
 
       // Jupiter and Venus are in conjunction at the start of this interval:
       const start = new Date('2023-02-27T04:40:00Z')
@@ -557,9 +557,33 @@ describe('findPlanetaryConjunction()', () => {
         { stepMinutes }
       )
 
-      expect(conjunction?.datetime).toEqual(start)
+      expect(conjunction).toMatchObject({ datetime: start })
     }
   })
+
+  it.each([
+    {
+      name: 'an hour with Jupiter and Venus just over three degrees apart',
+      from: '2023-02-26T22:00:00Z',
+      to: '2023-02-26T23:00:00Z'
+    },
+    {
+      name: 'an hour with Jupiter and Venus apart',
+      from: '2023-01-01T10:00:00Z',
+      to: '2023-01-01T11:00:00Z'
+    }
+  ])(
+    'should return false, as isPlanetaryConjunction and findConjunction do, for $name',
+    ({ from, to }) => {
+      expect(
+        findPlanetaryConjunction(
+          { from: new Date(from), to: new Date(to) },
+          { latitude, longitude },
+          planets
+        )
+      ).toBe(false)
+    }
+  )
 })
 
 /*****************************************************************************************************************/

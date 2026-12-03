@@ -257,7 +257,7 @@ export function isConjunction(
  * @param angularSeparationThreshold - The minimum angular separation of the planets.
  * @param stepMinutes - The step size in minutes for checking conjunction.
  * @throws An error if the step size is not finite, or is not greater than zero.
- * @returns The conjunction of the two planets if they are in conjunction, otherwise null.
+ * @returns The conjunction of the two planets if they are in conjunction, otherwise false.
  */
 export function findPlanetaryConjunction(
   interval: Interval,
@@ -272,7 +272,7 @@ export function findPlanetaryConjunction(
     angularSeparationThreshold: 3,
     stepMinutes: 20
   }
-): Conjunction | undefined {
+): Conjunction | false {
   /*eslint prefer-const: ["error", {"destructuring": "all"}]*/
   let { from, to } = interval
 
@@ -301,7 +301,7 @@ export function findPlanetaryConjunction(
     from = new Date(from.getTime() + stepMinutes * 60000)
   }
 
-  return undefined
+  return false
 }
 
 /*****************************************************************************************************************/
