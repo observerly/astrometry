@@ -52,6 +52,18 @@ export const LUNAR_SYNODIC_MONTH = 29.530588853
 
 /*****************************************************************************************************************/
 
+/**
+ *
+ * The standard refraction at the horizon at which the Moon rises and sets (in degrees), e.g., the
+ * standard almanac convention of the ~34 arcminutes of refraction at the horizon, which with the
+ * horizontal parallax of the Moon resolves the geocentric altitude of its centre at which its upper
+ * limb appears to touch the horizon (Meeus, Astronomical Algorithms, 2nd ed., Chapter 15).
+ *
+ */
+export const LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET = 0.5667 as const
+
+/*****************************************************************************************************************/
+
 // I have named the full moons after the Native American names for the full moons in full knowledge that
 // not all Native American tribes have the same names for the full moons (e.g., Moons of the Anishinaabeg).
 // I have chosen to use the names from the Algonquin tribes as they are the most commonly known and used
