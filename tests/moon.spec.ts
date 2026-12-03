@@ -40,7 +40,9 @@ import {
   getNextNewMoon,
   isBlueMoon,
   isFullMoon,
-  isNewMoon
+  isNewMoon,
+  LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET,
+  SOLAR_STANDARD_ALTITUDE_OF_RISE_AND_SET
 } from '../src'
 
 import { ARCSECOND_IN_DEGREES } from '../src/constants'
@@ -1073,6 +1075,35 @@ describe('isBlueMoon', () => {
       expect(isBlueMoon(new Date(datetime))).toBe(false)
     }
   )
+})
+
+/*****************************************************************************************************************/
+
+describe('LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET', () => {
+  it('should be defined', () => {
+    expect(LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET).toBeDefined()
+  })
+
+  it('should be the standard refraction at the horizon of the almanac convention of moonrise and moonset', () => {
+    expect(LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET).toBe(0.5667)
+  })
+
+  it('should be the 34 arcminutes of Meeus to the precision it is stated to', () => {
+    // Meeus states the standard refraction at the horizon as 34', e.g., 0.5667° to four places:
+    expect(LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET).toBeCloseTo(34 / 60, 4)
+  })
+
+  it('should be positive, e.g., a refraction that raises the apparent place of the Moon', () => {
+    expect(LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET).toBeGreaterThan(0)
+  })
+
+  it('should leave the ~16 arcminute semidiameter of the Sun within the solar standard altitude', () => {
+    // The solar standard altitude of -0.8333° is the standard refraction at the horizon and the ~16'
+    // semidiameter of the Sun, and so the two differ by the semidiameter alone:
+    expect(
+      SOLAR_STANDARD_ALTITUDE_OF_RISE_AND_SET + LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET
+    ).toBeCloseTo(-16 / 60, 3)
+  })
 })
 
 /*****************************************************************************************************************/

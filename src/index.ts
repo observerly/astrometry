@@ -379,6 +379,7 @@ export {
   isBlueMoon,
   isFullMoon,
   isNewMoon,
+  LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET,
   LUNAR_SYNODIC_MONTH,
   LUNATION_BASE_JULIAN_DAY,
   names,
