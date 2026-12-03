@@ -20,6 +20,8 @@ import { getObliquityOfTheEcliptic } from './ecliptic'
 
 import { getJulianDate, getNumberOfCenturiesSinceJ2000, getTerrestrialTime } from './epoch'
 
+import { getLocalHorizon } from './observer'
+
 import { getFOrbitalParameter } from './orbit'
 
 import { getSolarEclipticLongitude, getSolarMeanAnomaly } from './sun'
@@ -1319,6 +1321,141 @@ export function isBlueMoon(datetime: Date): boolean {
     first.getUTCMonth() === datetime.getUTCMonth() &&
     datetime.getTime() - first.getTime() > (LUNAR_SYNODIC_MONTH / 2) * 24 * 60 * 60 * 1000
   )
+}
+
+/*****************************************************************************************************************/
+
+// The geocentric altitude of the centre of the Moon (in degrees) above the standard altitude of
+// moonrise and moonset, e.g., h0 = 0.7275π - 34', where π is the horizontal parallax of the Moon,
+// which lowers it by ~π at the horizon, and 0.2725π is its semidiameter, and so the upper limb of
+// the Moon appears to touch the horizon at h0 (Meeus, Astronomical Algorithms, 2nd ed., Chapter
+// 15). The standard altitude is depressed below the astronomical horizon by the elevation of the
+// observer:
+const getLunarAltitudeAboveTheHorizonOfRiseAndSet = (
+  datetime: Date,
+  observer: GeographicCoordinate
+): number => {
+  const { ra, dec } = getLunarEquatorialCoordinate(datetime)
+
+  // Get the hour angle of the Moon (in radians):
+  const ha = radians(getHourAngle(datetime, observer.longitude, ra))
+
+  const φ = radians(observer.latitude)
+
+  const δ = radians(dec)
+
+  // The geocentric altitude of the centre of the Moon (in degrees):
+  const alt = degrees(
+    Math.asin(Math.sin(φ) * Math.sin(δ) + Math.cos(φ) * Math.cos(δ) * Math.cos(ha))
+  )
+
+  // The horizontal parallax of the Moon (in degrees), e.g., ~0.95° at its mean distance:
+  const π = getLunarHorizontalParallax(datetime)
+
+  // The standard altitude of moonrise and moonset (in degrees):
+  const h0 =
+    0.7275 * π -
+    LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET -
+    getLocalHorizon(observer.elevation ?? 0)
+
+  return alt - h0
+}
+
+/*****************************************************************************************************************/
+
+// The first instant (in milliseconds) at or after the datetime given at which the Moon crosses the
+// standard altitude of moonrise and moonset, upwards for the moonrise and downwards for the
+// moonset, sampled every ten minutes over the next 28 days, e.g., longer than the ~27.32 days of a
+// tropical month, within which the Moon rises and sets for every observer it rises and sets for
+// at all, and then resolved to the millisecond by a bisection within the step it is found in:
+const getLunarHorizonCrossing = (
+  datetime: Date,
+  observer: GeographicCoordinate,
+  rise: boolean
+): Date | null => {
+  // A datetime that is not a valid date has no position of the Moon to resolve:
+  if (!Number.isFinite(datetime.getTime())) {
+    throw new Error('Invalid datetime: the datetime must be a valid date')
+  }
+
+  const { latitude, longitude, elevation = 0 } = observer
+
+  // A coordinate with a component that is not finite is above no one point of the Earth:
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !Number.isFinite(elevation)) {
+    throw new Error(
+      'Invalid observer: each of the latitude, longitude and elevation must be finite'
+    )
+  }
+
+  // The search begins at the millisecond before the datetime given, so that a datetime that is
+  // itself the crossing resolves to itself:
+  let below = datetime.getTime() - 1
+
+  let previous = getLunarAltitudeAboveTheHorizonOfRiseAndSet(new Date(below), observer)
+
+  const end = below + 28 * 86400000
+
+  for (let next = below + 600000; next <= end; next += 600000) {
+    const current = getLunarAltitudeAboveTheHorizonOfRiseAndSet(new Date(next), observer)
+
+    // The Moon rises where its altitude crosses from below the standard altitude to at or above
+    // it, and sets where it crosses back:
+    const crossed = rise ? previous < 0 && current >= 0 : previous >= 0 && current < 0
+
+    if (crossed) {
+      let lower = below
+
+      let upper = next
+
+      // The altitude is monotonic within the step, and so the bisection resolves the first
+      // millisecond past the crossing:
+      while (upper - lower > 1) {
+        const middle = Math.floor((lower + upper) / 2)
+
+        const altitude = getLunarAltitudeAboveTheHorizonOfRiseAndSet(new Date(middle), observer)
+
+        if (rise ? altitude >= 0 : altitude < 0) {
+          upper = middle
+        } else {
+          lower = middle
+        }
+      }
+
+      return new Date(upper)
+    }
+
+    below = next
+
+    previous = current
+  }
+
+  return null
+}
+
+/*****************************************************************************************************************/
+
+/**
+ *
+ * getNextMoonrise()
+ *
+ * The next moonrise at or after the datetime given, e.g., the instant at which the upper limb of
+ * the Moon appears to touch the horizon as it rises, under the standard refraction at the horizon
+ * of 34', which is depressed below the astronomical horizon by the elevation of the observer.
+ *
+ * N.B. The Moon rises ~50 minutes later each day, and so there is a day in each lunar month on
+ * which it does not rise at all, and at high latitudes it may not rise for days at a time, e.g.,
+ * the next moonrise is not necessarily on the day of the datetime given.
+ *
+ * @param datetime - The date and time to search for the next moonrise from.
+ * @param observer - The geographic coordinate of the observer.
+ * @throws An error if the datetime is not a valid date, or if any of the latitude, longitude and
+ * elevation of the observer is not finite.
+ * @returns The next moonrise for the observer, or null where the Moon does not rise within the
+ * next 28 days.
+ *
+ */
+export function getNextMoonrise(datetime: Date, observer: GeographicCoordinate): Date | null {
+  return getLunarHorizonCrossing(datetime, observer, true)
 }
 
 /*****************************************************************************************************************/
