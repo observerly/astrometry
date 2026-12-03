@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 /*****************************************************************************************************************/
 
 import {
+  convertDegreesToRadians,
   getLunarAge,
   getLunarAngularDiameter,
   getLunarAnnualEquationCorrection,
@@ -25,6 +26,7 @@ import {
   getLunarEquatorialCoordinate,
   getLunarEvectionCorrection,
   getLunarEvectionCorrectionToDistance,
+  getLunarHorizontalParallax,
   getLunarIllumination,
   getLunarMeanAnomaly,
   getLunarMeanAnomalyCorrection,
@@ -45,7 +47,7 @@ import {
   SOLAR_STANDARD_ALTITUDE_OF_RISE_AND_SET
 } from '../src'
 
-import { ARCSECOND_IN_DEGREES } from '../src/constants'
+import { ARCSECOND_IN_DEGREES, EARTH_RADIUS } from '../src/constants'
 
 /*****************************************************************************************************************/
 
@@ -595,6 +597,73 @@ describe('getLunarDistance', () => {
     // within ~1,000 km of the reference at both perigee and apogee:
     expect(Math.abs(perigee - 360363100)).toBeLessThan(1000000)
     expect(Math.abs(apogee - 405403000)).toBeLessThan(1000000)
+  })
+})
+
+/*****************************************************************************************************************/
+
+describe('getLunarHorizontalParallax', () => {
+  it('should be defined', () => {
+    expect(getLunarHorizontalParallax).toBeDefined()
+  })
+
+  it('should return the correct Lunar horizontal parallax for the given date', () => {
+    const π = getLunarHorizontalParallax(datetime)
+    expect(π).toBe(0.9022447848981917)
+  })
+
+  it.each([
+    {
+      name: 'Meeus Example 47.a for 1992 April 12.0 TD',
+      datetime: '1992-04-11T23:59:01.816Z',
+      parallax: 0.99199
+    },
+    {
+      name: 'the perigee of the 1st of January 2026 of ERFA moon98',
+      datetime: '2026-01-01T22:00:00Z',
+      parallax: 1.014142
+    },
+    {
+      name: 'the apogee of the 13th of January 2026 of ERFA moon98',
+      datetime: '2026-01-13T21:00:00Z',
+      parallax: 0.901462
+    }
+  ])(
+    'should agree with the horizontal parallax of $name to within two arcseconds',
+    ({ datetime, parallax }) => {
+      // The reference parallax is resolved from the geocentric distance of the reference, e.g., 368,409.7 km
+      // for Meeus Example 47.a, and ~360,363 km and ~405,403 km at the perigee and apogee of ERFA moon98:
+      const π = getLunarHorizontalParallax(new Date(datetime))
+      expect(Math.abs(π - parallax)).toBeLessThan(2 * ARCSECOND_IN_DEGREES)
+    }
+  )
+
+  it('should subtend the equatorial radius of the Earth at the distance of the Moon', () => {
+    const π = getLunarHorizontalParallax(datetime)
+    expect(Math.sin(convertDegreesToRadians(π)) * getLunarDistance(datetime)).toBeCloseTo(
+      EARTH_RADIUS,
+      6
+    )
+  })
+
+  it('should be greater at perigee than at apogee', () => {
+    // The Moon is at perigee on the 1st of January 2026 at ~22:00 UTC (ERFA moon98):
+    const perigee = getLunarHorizontalParallax(new Date('2026-01-01T22:00:00Z'))
+
+    // The Moon is at apogee on the 13th of January 2026 at ~21:00 UTC (ERFA moon98):
+    const apogee = getLunarHorizontalParallax(new Date('2026-01-13T21:00:00Z'))
+
+    expect(perigee).toBeGreaterThan(apogee)
+
+    // The horizontal parallax lies between ~53.9' at the farthest apogee and ~61.5' at the nearest perigee:
+    expect(apogee).toBeGreaterThan(53.9 / 60)
+    expect(perigee).toBeLessThan(61.5 / 60)
+  })
+
+  it('should not modify the given datetime', () => {
+    const when = new Date('2021-05-14T00:00:00.000+00:00')
+    getLunarHorizontalParallax(when)
+    expect(when).toEqual(new Date('2021-05-14T00:00:00.000+00:00'))
   })
 })
 

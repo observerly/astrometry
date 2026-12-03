@@ -363,6 +363,7 @@ export {
   getLunarEquatorialCoordinate,
   getLunarEvectionCorrection,
   getLunarEvectionCorrectionToDistance,
+  getLunarHorizontalParallax,
   getLunarIllumination,
   getLunarMeanAnomaly,
   getLunarMeanAnomalyCorrection,

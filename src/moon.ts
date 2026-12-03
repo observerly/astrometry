@@ -12,7 +12,7 @@ import type { GregorianMonth } from './calendar'
 
 import type { EclipticCoordinate, EquatorialCoordinate, GeographicCoordinate } from './common'
 
-import { AU_IN_METERS, J2000 } from './constants'
+import { AU_IN_METERS, EARTH_RADIUS, J2000 } from './constants'
 
 import { earth } from './earth'
 
@@ -910,6 +910,30 @@ export function getLunarDistance(datetime: Date): number {
   const V = getLunarVariationCorrectionToDistance(datetime)
 
   return 3.844e8 / F + Ev + V
+}
+
+/*****************************************************************************************************************/
+
+/**
+ *
+ * getLunarHorizontalParallax()
+ *
+ *
+ * The horizontal parallax of the Moon is the angle (in degrees) subtended at the centre of the Moon
+ * by the equatorial radius of the Earth, e.g., sin π = a / Δ, where a is the equatorial radius of
+ * the Earth and Δ the geocentric distance of the Moon (Meeus, Astronomical Algorithms, 2nd ed.,
+ * Chapter 47).
+ *
+ * @param datetime - The date to calculate the horizontal parallax of the Moon for.
+ * @returns The horizontal parallax of the Moon (in degrees).
+ *
+ */
+export function getLunarHorizontalParallax(datetime: Date): number {
+  // Get the geocentric distance of the Moon (in metres):
+  const Δ = getLunarDistance(datetime)
+
+  // The angle subtended by the equatorial radius of the Earth at the distance of the Moon:
+  return degrees(Math.asin(EARTH_RADIUS / Δ))
 }
 
 /*****************************************************************************************************************/
