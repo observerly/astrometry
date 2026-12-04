@@ -6,7 +6,7 @@
 
 /*****************************************************************************************************************/
 
-import { getHourAngle } from './astrometry'
+import { getApparentHourAngle, getHourAngle } from './astrometry'
 
 import type { GregorianMonth } from './calendar'
 
@@ -19,6 +19,10 @@ import { earth } from './earth'
 import { getObliquityOfTheEcliptic } from './ecliptic'
 
 import { getJulianDate, getNumberOfCenturiesSinceJ2000, getTerrestrialTime } from './epoch'
+
+import { getCorrectionToEquatorialForNutation } from './nutation'
+
+import { getLocalHorizon } from './observer'
 
 import { getFOrbitalParameter } from './orbit'
 
@@ -1319,6 +1323,121 @@ export function isBlueMoon(datetime: Date): boolean {
     first.getUTCMonth() === datetime.getUTCMonth() &&
     datetime.getTime() - first.getTime() > (LUNAR_SYNODIC_MONTH / 2) * 24 * 60 * 60 * 1000
   )
+}
+
+/*****************************************************************************************************************/
+
+// The geometric altitude of the centre of the Moon (in degrees), e.g., the geocentric altitude the
+// standard almanac convention of rise and set is stated against, which is not corrected for refraction.
+//
+// N.B. The altitude is resolved from the apparent hour angle of the Moon, e.g., taken against the
+// apparent sidereal time, as the geometric altitude of the Sun is, and so the equatorial coordinate of
+// the Moon, which is referred to the mean equator and equinox of the date, is first rotated by the
+// nutation to the true equator and equinox of the date:
+const getLunarGeometricAltitude = (datetime: Date, observer: GeographicCoordinate): number => {
+  const target = getLunarEquatorialCoordinate(datetime)
+
+  // Get the correction to the equatorial coordinate of the Moon for the nutation:
+  const correction = getCorrectionToEquatorialForNutation(datetime, target)
+
+  // Get the apparent hour angle of the Moon (in radians):
+  const ha = radians(getApparentHourAngle(datetime, observer.longitude, target.ra + correction.ra))
+
+  const φ = radians(observer.latitude)
+
+  const δ = radians(target.dec + correction.dec)
+
+  return degrees(Math.asin(Math.sin(φ) * Math.sin(δ) + Math.cos(φ) * Math.cos(δ) * Math.cos(ha)))
+}
+
+/*****************************************************************************************************************/
+
+// The crossing of the geometric altitude of the Moon through the standard almanac altitude of rise
+// and set within the given date, with the day taken in UTC, stepped through ten minutes at a time,
+// as the Moon rises and sets ~50 minutes later each day, and so not about a meridian transit of a
+// near constant time of day as the Sun does, and resolved by a bisection within the step it is found
+// in, within which the altitude is monotonic:
+const getLunarHorizonCrossing = (
+  datetime: Date,
+  observer: GeographicCoordinate,
+  rise: boolean
+): Date | null => {
+  // The start of the given date, taking the day boundary in UTC so as to be independent of the
+  // timezone of the host system:
+  const start = Date.UTC(datetime.getUTCFullYear(), datetime.getUTCMonth(), datetime.getUTCDate())
+
+  // A datetime that is not a valid date has no day to resolve the crossing within:
+  if (!Number.isFinite(start)) {
+    return null
+  }
+
+  // The altitude of the Moon above the altitude of the crossing, e.g., the standard almanac altitude
+  // of h0 = 0.7275π - 34', where π is the horizontal parallax of the Moon and 0.2725π its semidiameter
+  // (Meeus, Astronomical Algorithms, 2nd ed., Chapter 15), depressed below the astronomical horizon
+  // by the elevation of the observer:
+  const altitude = (when: number): number =>
+    getLunarGeometricAltitude(new Date(when), observer) -
+    (0.7275 * getLunarHorizontalParallax(new Date(when)) -
+      LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET -
+      getLocalHorizon(observer.elevation ?? 0))
+
+  let previous = altitude(start)
+
+  for (let step = start; step < start + 86400000; step += 600000) {
+    const current = altitude(step + 600000)
+
+    // The end of the step at which the Moon is below the altitude of the crossing, e.g., the start
+    // of the step for the rise, and its end for the set:
+    let below = rise ? step : step + 600000
+
+    let above = rise ? step + 600000 : step
+
+    // The Moon does not cross the horizon within a step it stays above or below the horizon for. An
+    // altitude that is not a number fails both conditions, and so does not resolve to a crossing:
+    if ((rise ? previous : current) < 0 && (rise ? current : previous) >= 0) {
+      while (Math.abs(above - below) > 100) {
+        const middle = (above + below) / 2
+
+        if (altitude(middle) < 0) {
+          below = middle
+        } else {
+          above = middle
+        }
+      }
+
+      return new Date((above + below) / 2)
+    }
+
+    previous = current
+  }
+
+  return null
+}
+
+/*****************************************************************************************************************/
+
+/**
+ *
+ * getMoonrise()
+ *
+ * The moonrise is the instant at which the upper limb of the Moon appears to touch the horizon as
+ * it rises, e.g., the standard almanac convention at which the geometric altitude of the centre
+ * of the Moon reaches the standard altitude of 0.7275π - 34', which carries the horizontal parallax
+ * π and the semidiameter of the Moon and the standard refraction at the horizon, and which is
+ * depressed below the astronomical horizon by the elevation of the observer.
+ *
+ * N.B. The Moon rises ~50 minutes later each day, and so there is a day in each lunar month on
+ * which it does not rise at all.
+ *
+ * @param datetime - The date to resolve the moonrise for, with the day taken in UTC.
+ * @param observer - The geographic coordinate of the observer.
+ * @returns The moonrise of the given date for the observer, or null where the Moon does not cross
+ * the horizon as it rises on the given date, e.g., on the day of the lunar month on which it does
+ * not rise, or for an observer for whom the Moon stays above or below the horizon.
+ *
+ */
+export function getMoonrise(datetime: Date, observer: GeographicCoordinate): Date | null {
+  return getLunarHorizonCrossing(datetime, observer, true)
 }
 
 /*****************************************************************************************************************/

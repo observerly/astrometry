@@ -375,6 +375,7 @@ export {
   getLunarTrueAnomaly,
   getLunarTrueEclipticLongitude,
   getLunarVariationCorrectionToDistance,
+  getMoonrise,
   getNextFullMoon,
   getNextNewMoon,
   isBlueMoon,
