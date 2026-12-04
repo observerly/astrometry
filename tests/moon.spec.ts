@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   convertDegreesToRadians,
+  convertEquatorialToHorizontal,
+  getCorrectionToEquatorialForNutation,
   getLunarAge,
   getLunarAngularDiameter,
   getLunarAnnualEquationCorrection,
@@ -38,6 +40,7 @@ import {
   getLunarTrueAnomaly,
   getLunarTrueEclipticLongitude,
   getLunarVariationCorrectionToDistance,
+  getMoonrise,
   getNextFullMoon,
   getNextNewMoon,
   isBlueMoon,
@@ -1172,6 +1175,285 @@ describe('LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET', () => {
     expect(
       SOLAR_STANDARD_ALTITUDE_OF_RISE_AND_SET + LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET
     ).toBeCloseTo(-16 / 60, 3)
+  })
+})
+
+/*****************************************************************************************************************/
+
+describe('getMoonrise', () => {
+  it('should be defined', () => {
+    expect(getMoonrise).toBeDefined()
+  })
+
+  it('should return the moonrise of the standard almanac convention for the given date', () => {
+    const moonrise = getMoonrise(datetime, { latitude: 49.914425, longitude: -6.315165 })
+    expect(moonrise?.toISOString()).toBe('2021-05-14T06:08:29.143Z')
+  })
+
+  it('should return an earlier moonrise for an observer at an elevation', () => {
+    // The elevation of the observer depresses the horizon below the astronomical horizon, and
+    // so the Moon reaches it earlier as it rises:
+    const moonrise = getMoonrise(datetime, {
+      latitude: 49.914425,
+      longitude: -6.315165,
+      elevation: 2000
+    })
+
+    expect(moonrise?.toISOString()).toBe('2021-05-14T05:57:38.093Z')
+
+    expect(moonrise?.getTime()).toBeLessThan(
+      getMoonrise(datetime, { latitude: 49.914425, longitude: -6.315165 })?.getTime() ?? Number.NaN
+    )
+  })
+
+  it.each([
+    {
+      name: 'the Isles of Scilly on the 14th of May 2021',
+      observer: { latitude: 49.914425, longitude: -6.315165 },
+      datetime: '2021-05-14T00:00:00.000Z',
+      moonrise: '2021-05-14T06:07:00.000Z'
+    },
+    {
+      name: 'Mauna Kea on the 11th of May 2021',
+      observer: { latitude: 19.820611, longitude: -155.468094 },
+      datetime: '2021-05-11T00:00:00.000Z',
+      moonrise: '2021-05-11T15:52:00.000Z'
+    },
+    {
+      name: 'Mauna Kea on the 14th of May 2021',
+      observer: { latitude: 19.820611, longitude: -155.468094 },
+      datetime: '2021-05-14T00:00:00.000Z',
+      moonrise: '2021-05-14T17:57:00.000Z'
+    },
+    {
+      name: 'Mauna Kea on the 15th of May 2021',
+      observer: { latitude: 19.820611, longitude: -155.468094 },
+      datetime: '2021-05-15T00:00:00.000Z',
+      moonrise: '2021-05-15T18:46:00.000Z'
+    },
+    {
+      name: 'Mauna Kea on the 20th of May 2021',
+      observer: { latitude: 19.820611, longitude: -155.468094 },
+      datetime: '2021-05-20T00:00:00.000Z',
+      moonrise: '2021-05-20T23:24:00.000Z'
+    },
+    {
+      name: 'Mauna Kea on the 26th of May 2021',
+      observer: { latitude: 19.820611, longitude: -155.468094 },
+      datetime: '2021-05-26T00:00:00.000Z',
+      moonrise: '2021-05-26T04:33:00.000Z'
+    },
+    {
+      name: 'Greenwich on the 15th of December 2021',
+      observer: { latitude: 51.4778, longitude: -0.0015 },
+      datetime: '2021-12-15T00:00:00.000Z',
+      moonrise: '2021-12-15T13:57:00.000Z'
+    },
+    {
+      name: 'Greenwich on the 16th of December 2021',
+      observer: { latitude: 51.4778, longitude: -0.0015 },
+      datetime: '2021-12-16T00:00:00.000Z',
+      moonrise: '2021-12-16T14:15:00.000Z'
+    },
+    {
+      name: 'Greenwich on the 26th of December 2021',
+      observer: { latitude: 51.4778, longitude: -0.0015 },
+      datetime: '2021-12-26T00:00:00.000Z',
+      moonrise: '2021-12-26T23:48:00.000Z'
+    },
+    {
+      name: 'Greenwich on the 28th of December 2021',
+      observer: { latitude: 51.4778, longitude: -0.0015 },
+      datetime: '2021-12-28T00:00:00.000Z',
+      moonrise: '2021-12-28T01:07:00.000Z'
+    },
+    {
+      name: 'Paranal on the 27th of February 2023',
+      observer: { latitude: -24.6272, longitude: -70.4042 },
+      datetime: '2023-02-27T00:00:00.000Z',
+      moonrise: '2023-02-27T17:50:00.000Z'
+    },
+    {
+      name: 'Paranal on the 28th of February 2023',
+      observer: { latitude: -24.6272, longitude: -70.4042 },
+      datetime: '2023-02-28T00:00:00.000Z',
+      moonrise: '2023-02-28T18:46:00.000Z'
+    },
+    {
+      name: 'Tromsø on the 3rd of January 2025',
+      observer: { latitude: 69.6492, longitude: 18.9553 },
+      datetime: '2025-01-03T00:00:00.000Z',
+      moonrise: '2025-01-03T11:00:00.000Z'
+    },
+    {
+      name: 'Tromsø on the 4th of January 2025',
+      observer: { latitude: 69.6492, longitude: 18.9553 },
+      datetime: '2025-01-04T00:00:00.000Z',
+      moonrise: '2025-01-04T10:22:00.000Z'
+    },
+    {
+      name: 'Tromsø on the 5th of January 2025',
+      observer: { latitude: 69.6492, longitude: 18.9553 },
+      datetime: '2025-01-05T00:00:00.000Z',
+      moonrise: '2025-01-05T09:54:00.000Z'
+    },
+    {
+      name: 'Tromsø on the 6th of January 2025',
+      observer: { latitude: 69.6492, longitude: 18.9553 },
+      datetime: '2025-01-06T00:00:00.000Z',
+      moonrise: '2025-01-06T09:28:00.000Z'
+    },
+    {
+      name: 'Tromsø on the 7th of January 2025',
+      observer: { latitude: 69.6492, longitude: 18.9553 },
+      datetime: '2025-01-07T00:00:00.000Z',
+      moonrise: '2025-01-07T08:58:00.000Z'
+    },
+    {
+      name: 'Tromsø on the 8th of January 2025',
+      observer: { latitude: 69.6492, longitude: 18.9553 },
+      datetime: '2025-01-08T00:00:00.000Z',
+      moonrise: '2025-01-08T08:17:00.000Z'
+    }
+  ])(
+    'should agree with the moonrise of the USNO to within two minutes at $name',
+    ({ observer, datetime, moonrise }) => {
+      // The USNO states the moonrise to the nearest minute, for the upper limb of the Moon at the
+      // horizon under the standard refraction of 34', which the lunar theory of the module resolves
+      // to within ~2 minutes, away from a grazing rise:
+      const rise = getMoonrise(new Date(datetime), observer)
+
+      expect(rise).toBeInstanceOf(Date)
+
+      expect(
+        Math.abs((rise?.getTime() ?? Number.NaN) - new Date(moonrise).getTime())
+      ).toBeLessThanOrEqual(120000)
+    }
+  )
+
+  it('should return a grazing moonrise to within ten minutes of the USNO', () => {
+    // For Tromsø the USNO gives a moonrise at 12:27 on the 2nd of January 2025, where the Moon is up
+    // for less than two hours:
+    const rise = getMoonrise(new Date('2025-01-02T00:00:00.000Z'), {
+      latitude: 69.6492,
+      longitude: 18.9553
+    })
+
+    // N.B. A grazing rise is resolved where the altitude of the Moon changes at its slowest, and so
+    // the error of the lunar theory displaces it by minutes rather than by seconds:
+    expect(
+      Math.abs((rise?.getTime() ?? Number.NaN) - new Date('2025-01-02T12:27:00.000Z').getTime())
+    ).toBeLessThanOrEqual(600000)
+  })
+
+  it('should return null on the day of the month on which the Moon does not rise', () => {
+    // For Greenwich the USNO gives a moonrise at 23:48 on the 26th of December 2021, and the next at
+    // 01:07 on the 28th, and so the Moon does not rise at all on the 27th:
+    const moonrise = getMoonrise(new Date('2021-12-27T00:00:00.000Z'), {
+      latitude: 51.4778,
+      longitude: -0.0015
+    })
+
+    expect(moonrise).toBeNull()
+  })
+
+  it('should return null for an observer for whom the Moon stays below the horizon', () => {
+    // For Tromsø the USNO gives the Moon as continuously below the horizon on the 1st of January 2025:
+    const moonrise = getMoonrise(new Date('2025-01-01T00:00:00.000Z'), {
+      latitude: 69.6492,
+      longitude: 18.9553
+    })
+
+    expect(moonrise).toBeNull()
+  })
+
+  it('should return null for an observer for whom the Moon stays above the horizon', () => {
+    // For Tromsø the USNO gives the Moon as continuously above the horizon on the 10th of January 2025:
+    const moonrise = getMoonrise(new Date('2025-01-10T00:00:00.000Z'), {
+      latitude: 69.6492,
+      longitude: 18.9553
+    })
+
+    expect(moonrise).toBeNull()
+  })
+
+  it('should return the same moonrise for any time of the given date, with the day taken in UTC', () => {
+    const observer = { latitude: 49.914425, longitude: -6.315165 }
+
+    const moonrise = getMoonrise(new Date('2021-05-14T00:00:00.000Z'), observer)
+
+    expect(getMoonrise(new Date('2021-05-14T12:00:00.000Z'), observer)).toEqual(moonrise)
+
+    expect(getMoonrise(new Date('2021-05-14T23:59:59.999Z'), observer)).toEqual(moonrise)
+  })
+
+  it('should return a moonrise within the given date, with the day taken in UTC', () => {
+    // For Greenwich the USNO gives a moonrise at 23:48 on the 26th of December 2021, the last minutes
+    // of the day:
+    const moonrise = getMoonrise(new Date('2021-12-26T00:00:00.000Z'), {
+      latitude: 51.4778,
+      longitude: -0.0015
+    })
+
+    expect(moonrise?.getTime()).toBeGreaterThanOrEqual(
+      new Date('2021-12-26T00:00:00.000Z').getTime()
+    )
+
+    expect(moonrise?.getTime()).toBeLessThan(new Date('2021-12-27T00:00:00.000Z').getTime())
+  })
+
+  it('should be the instant at which the Moon reaches the standard altitude of moonrise', () => {
+    // The Isles of Scilly, at sea level, so that the horizon is not depressed by the elevation of the
+    // observer:
+    const observer = { latitude: 49.914425, longitude: -6.315165 }
+
+    const moonrise = getMoonrise(datetime, observer) as Date
+
+    // The geocentric altitude of the centre of the Moon at moonrise is h0 = 0.7275π - 34' (Meeus, Chapter 15):
+    const h0 =
+      0.7275 * getLunarHorizontalParallax(moonrise) - LUNAR_STANDARD_REFRACTION_OF_RISE_AND_SET
+
+    // The Moon is referred to the mean equator and equinox of the date, and so it is rotated by the nutation
+    // to the true equator and equinox of the date, against which the apparent hour angle is taken:
+    const target = getLunarEquatorialCoordinate(moonrise)
+
+    const correction = getCorrectionToEquatorialForNutation(moonrise, target)
+
+    const { alt } = convertEquatorialToHorizontal(moonrise, observer, {
+      ra: target.ra + correction.ra,
+      dec: target.dec + correction.dec
+    })
+
+    expect(alt).toBeCloseTo(h0, 3)
+  })
+
+  it.each([
+    {
+      name: 'a latitude that is not a number',
+      observer: { latitude: Number.NaN, longitude: -6.315165 }
+    },
+    {
+      name: 'a longitude that is not a number',
+      observer: { latitude: 49.914425, longitude: Number.NaN }
+    },
+    {
+      name: 'an elevation that is not finite',
+      observer: { latitude: 49.914425, longitude: -6.315165, elevation: Number.POSITIVE_INFINITY }
+    }
+  ])('should return null for an observer with $name', ({ observer }) => {
+    expect(getMoonrise(datetime, observer)).toBeNull()
+  })
+
+  it('should return null for a datetime that is not a valid date', () => {
+    expect(
+      getMoonrise(new Date(Number.NaN), { latitude: 49.914425, longitude: -6.315165 })
+    ).toBeNull()
+  })
+
+  it('should not modify the datetime given by the caller', () => {
+    const when = new Date('2021-05-14T00:00:00.000+00:00')
+    getMoonrise(when, { latitude: 49.914425, longitude: -6.315165 })
+    expect(when).toEqual(new Date('2021-05-14T00:00:00.000+00:00'))
   })
 })
 
