@@ -1441,3 +1441,29 @@ export function getMoonrise(datetime: Date, observer: GeographicCoordinate): Dat
 }
 
 /*****************************************************************************************************************/
+
+/**
+ *
+ * getMoonset()
+ *
+ * The moonset is the instant at which the upper limb of the Moon appears to touch the horizon as
+ * it sets, e.g., the standard almanac convention at which the geometric altitude of the centre
+ * of the Moon reaches the standard altitude of 0.7275π - 34', which carries the horizontal parallax
+ * π and the semidiameter of the Moon and the standard refraction at the horizon, and which is
+ * depressed below the astronomical horizon by the elevation of the observer.
+ *
+ * N.B. The Moon sets ~50 minutes later each day, and so there is a day in each lunar month on
+ * which it does not set at all.
+ *
+ * @param datetime - The date to resolve the moonset for, with the day taken in UTC.
+ * @param observer - The geographic coordinate of the observer.
+ * @returns The moonset of the given date for the observer, or null where the Moon does not cross
+ * the horizon as it sets on the given date, e.g., on the day of the lunar month on which it does
+ * not set, or for an observer for whom the Moon stays above or below the horizon.
+ *
+ */
+export function getMoonset(datetime: Date, observer: GeographicCoordinate): Date | null {
+  return getLunarHorizonCrossing(datetime, observer, false)
+}
+
+/*****************************************************************************************************************/
