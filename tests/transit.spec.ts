@@ -493,6 +493,53 @@ describe('doesBodyRiseOrSet', () => {
 
     expect(doesBodyRiseOrSet({ latitude: Number.NaN, longitude }, betelgeuse)).toBe(false)
   })
+
+  // The altitude of a body does not change through the day for an observer at exactly either pole,
+  // or for a body at exactly either celestial pole, and so a body that lies at exactly the horizon
+  // stays there, and never crosses it:
+  it.each([
+    {
+      latitude: 90,
+      dec: 0,
+      horizon: 0
+    },
+    {
+      latitude: -90,
+      dec: 0,
+      horizon: 0
+    },
+    {
+      latitude: 90,
+      dec: 5,
+      horizon: 5
+    },
+    {
+      latitude: -90,
+      dec: -5,
+      horizon: 5
+    },
+    {
+      latitude: 0,
+      dec: 90,
+      horizon: 0
+    },
+    {
+      latitude: 0,
+      dec: -90,
+      horizon: 0
+    }
+  ])(
+    'should return false for a body that stays at a horizon of $horizon° for a latitude of $latitude° and a declination of $dec°',
+    ({ latitude, dec, horizon }) => {
+      expect(doesBodyRiseOrSet({ latitude, longitude }, { ra: 0, dec }, horizon)).toBe(false)
+    }
+  )
+
+  it('should return transit parameters for a body close to the celestial pole that does cross the horizon', () => {
+    // A body at a declination of 89.9° circles the celestial pole at 0.1°, and so it does cross the
+    // horizon of an observer on the equator, for whom the pole is at the horizon:
+    expect(doesBodyRiseOrSet({ latitude: 0, longitude }, { ra: 0, dec: 89.9 })).not.toBe(false)
+  })
 })
 
 /*****************************************************************************************************************/
@@ -578,6 +625,45 @@ describe('getBodyTransit', () => {
 
     expect(getBodyTransit({ latitude, longitude }, betelgeuse, Number.NaN)).toBeUndefined()
   })
+
+  // A body that stays at exactly the horizon all day has no time of rise or of set to return:
+  it.each([
+    {
+      latitude: 90,
+      dec: 0,
+      horizon: 0
+    },
+    {
+      latitude: -90,
+      dec: 0,
+      horizon: 0
+    },
+    {
+      latitude: 90,
+      dec: 5,
+      horizon: 5
+    },
+    {
+      latitude: -90,
+      dec: -5,
+      horizon: 5
+    },
+    {
+      latitude: 0,
+      dec: 90,
+      horizon: 0
+    },
+    {
+      latitude: 0,
+      dec: -90,
+      horizon: 0
+    }
+  ])(
+    'should return undefined for a body that stays at a horizon of $horizon° for a latitude of $latitude° and a declination of $dec°',
+    ({ latitude, dec, horizon }) => {
+      expect(getBodyTransit({ latitude, longitude }, { ra: 0, dec }, horizon)).toBeUndefined()
+    }
+  )
 })
 
 /*****************************************************************************************************************/
