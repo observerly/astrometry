@@ -265,18 +265,18 @@ export function getSolarTransit(
   // The apparent altitude of the Sun is at its maximum at the upper culmination, at its minimum
   // at the lower culmination half a solar day to either side, and is monotonic between the two,
   // and so it crosses the horizon exactly once in that interval where the horizon lies between
-  // them.
+  // them, e.g., upwards for the rise, and downwards for the set.
   //
   // N.B. Whether the horizon is reachable is decided from the same apparent altitude the crossing
   // is resolved against, and not from the geometric hour angle: the refraction lifts the Sun by
   // up to ~0.5°, and so, near the boundary of the polar day, the Sun crosses the horizon
   // apparently while remaining below it geometrically:
-  const crossing = (rise: boolean): Date | null => {
-    // The end of the interval at which the Sun is at its lowest, e.g., the lower culmination
-    // before the transit for the rise, and the one after it for the set:
-    let below = culmination(transit + (rise ? -12 : 12) * 3600000, false)
+  const crossing = (start: number, end: number, rise: boolean): Date | null => {
+    // The end of the interval at which the Sun is at its lowest, e.g., its start for the rise, and
+    // its end for the set:
+    let below = rise ? start : end
 
-    let above = transit
+    let above = rise ? end : start
 
     // The conditions are negated so that an altitude that is not a number does not resolve to a
     // crossing:
@@ -297,9 +297,19 @@ export function getSolarTransit(
     return new Date((above + below) / 2)
   }
 
-  const sunrise = crossing(true)
+  // The lower culminations before and after the transit, at which the apparent altitude of the Sun
+  // is at its minimum:
+  const before = culmination(transit - 12 * 3600000, false)
 
-  const sunset = crossing(false)
+  const after = culmination(transit + 12 * 3600000, false)
+
+  // The Sun rises before the transit and sets after it, other than for an observer at a pole, or
+  // within a fraction of a degree of one, where the motion of the Sun in declination outweighs its
+  // diurnal arc, and so where the one sunrise of the year can follow the transit, and the one
+  // sunset of the year can precede it:
+  const sunrise = crossing(before, transit, true) ?? crossing(transit, after, true)
+
+  const sunset = crossing(transit, after, false) ?? crossing(before, transit, false)
 
   // The Sun does not cross the horizon for an observer in perpetual daylight or perpetual night:
   if (sunrise === null && sunset === null) {
