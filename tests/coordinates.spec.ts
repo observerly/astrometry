@@ -783,6 +783,93 @@ describe('convertHorizontalToEquatorial', () => {
     expect(ra).toBeCloseTo(88.7929583)
     expect(dec).toBeCloseTo(7.4070639)
   })
+
+  // The equatorial coordinate of each direction for an observer at exactly either pole, as the
+  // transpose of getEquatorialToHorizontalMatrix resolves it (in degrees):
+  it.each([
+    {
+      latitude: 90,
+      alt: 30,
+      az: 120,
+      ra: 136.48729932888867,
+      dec: 30
+    },
+    {
+      latitude: 90,
+      alt: 50,
+      az: 250,
+      ra: 6.4872993288886835,
+      dec: 50
+    },
+    {
+      latitude: -90,
+      alt: 30,
+      az: 120,
+      ra: 196.4872993288886,
+      dec: -30
+    },
+    {
+      latitude: -90,
+      alt: 50,
+      az: 250,
+      ra: 326.48729932888864,
+      dec: -50
+    }
+  ])(
+    'should resolve an altitude of $alt° and an azimuth of $az° for an observer at a latitude of $latitude°',
+    ({ latitude, alt, az, ra, dec }) => {
+      const equatorial = convertHorizontalToEquatorial(
+        datetime,
+        { latitude, longitude },
+        { alt, az }
+      )
+
+      expect(equatorial.ra).toBeCloseTo(ra, 10)
+      expect(equatorial.dec).toBeCloseTo(dec, 10)
+    }
+  )
+
+  // The celestial pole is at an altitude of |φ|, due north or due south, where the sine of the
+  // declination can round to just beyond ±1, and where the right ascension has no meaning, and so
+  // it is only required to be finite:
+  it.each([
+    {
+      latitude: 12,
+      alt: 12,
+      az: 0,
+      dec: 90
+    },
+    {
+      latitude: -12,
+      alt: 12,
+      az: 180,
+      dec: -90
+    },
+    {
+      latitude: 8,
+      alt: 8,
+      az: 0,
+      dec: 90
+    },
+    {
+      latitude: -8,
+      alt: 8,
+      az: 180,
+      dec: -90
+    }
+  ])(
+    'should resolve the celestial pole to a declination of $dec° for an observer at a latitude of $latitude°',
+    ({ latitude, alt, az, dec }) => {
+      const equatorial = convertHorizontalToEquatorial(
+        datetime,
+        { latitude, longitude },
+        { alt, az }
+      )
+
+      expect(equatorial.dec).toBeCloseTo(dec, 10)
+      expect(Number.isFinite(equatorial.ra)).toBe(true)
+    }
+  )
 })
 
 /*****************************************************************************************************************/
