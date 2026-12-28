@@ -723,6 +723,59 @@ describe('isNight at the poles', () => {
 
 /*****************************************************************************************************************/
 
+describe('getSolarTransit for an observer at a pole', () => {
+  // The altitude of the Sun for an observer at a pole is its declination, and so the Sun rises once
+  // and sets once in the year, at any time of the day. The reference is the time at which isNight()
+  // changes, to the nearest second:
+  it.each([
+    {
+      latitude: 90,
+      date: '2021-02-16',
+      sunrise: '2021-02-16T22:42:12Z'
+    },
+    {
+      latitude: -90,
+      date: '2022-08-21',
+      sunrise: '2022-08-21T13:33:40Z'
+    }
+  ])(
+    'should return the sunrise after the transit on $date at a latitude of $latitude°',
+    ({ latitude, date, sunrise }) => {
+      const transit = getSolarTransit(new Date(date), { latitude, longitude: 0 })
+
+      expect(transit.sunrise).toBeInstanceOf(Date)
+      expect(transit.sunrise?.getTime()).toBeCloseTo(new Date(sunrise).getTime(), -4)
+      expect(transit.noon).toBeInstanceOf(Date)
+      expect(transit.sunset).toBeNull()
+    }
+  )
+
+  it.each([
+    {
+      latitude: 90,
+      date: '2023-10-25',
+      sunset: '2023-10-25T04:49:33Z'
+    },
+    {
+      latitude: -90,
+      date: '2021-04-21',
+      sunset: '2021-04-21T09:47:48Z'
+    }
+  ])(
+    'should return the sunset before the transit on $date at a latitude of $latitude°',
+    ({ latitude, date, sunset }) => {
+      const transit = getSolarTransit(new Date(date), { latitude, longitude: 0 })
+
+      expect(transit.sunrise).toBeNull()
+      expect(transit.noon).toBeInstanceOf(Date)
+      expect(transit.sunset).toBeInstanceOf(Date)
+      expect(transit.sunset?.getTime()).toBeCloseTo(new Date(sunset).getTime(), -4)
+    }
+  )
+})
+
+/*****************************************************************************************************************/
+
 describe('getSolarTransit for an elevated observer', () => {
   it('should return an earlier sunrise and a later sunset than at sea level', () => {
     // The local horizon of an elevated observer is depressed below the astronomical horizon, and
