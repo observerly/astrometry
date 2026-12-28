@@ -336,17 +336,27 @@ export function convertHorizontalToEquatorial(
   const altitude = radians(target.alt)
   const azimuth = radians(target.az)
 
-  // Calculate the declination (in radians) for the target:
+  // Calculate the declination (in radians) for the target, ensuring its sine is within the range
+  // for arcsin, i.e., between [-1, 1], e.g., where the target is at exactly a celestial pole, which
+  // rounding can otherwise take to just beyond ±1, and so to NaN:
   const dec = Math.asin(
-    Math.sin(radians(latitude)) * Math.sin(altitude) +
-      Math.cos(radians(latitude)) * Math.cos(altitude) * Math.cos(azimuth)
+    Math.max(
+      -1,
+      Math.min(
+        1,
+        Math.sin(radians(latitude)) * Math.sin(altitude) +
+          Math.cos(radians(latitude)) * Math.cos(altitude) * Math.cos(azimuth)
+      )
+    )
   )
 
-  // Calculate the hour angle (in radians) for the target:
+  // Calculate the hour angle (in radians) for the target, resolved from both of its components
+  // without a division by the cosine of the latitude, which is ~6.1e-17 at either pole of the
+  // Earth, where the quotient is rounding error alone:
   let ha = Math.atan2(
-    (-Math.sin(azimuth) * Math.cos(altitude)) / Math.cos(dec),
-    (Math.sin(altitude) - Math.sin(radians(latitude)) * Math.sin(dec)) /
-      (Math.cos(radians(latitude)) * Math.cos(dec))
+    -Math.sin(azimuth) * Math.cos(altitude),
+    Math.sin(altitude) * Math.cos(radians(latitude)) -
+      Math.cos(altitude) * Math.sin(radians(latitude)) * Math.cos(azimuth)
   )
 
   // Adjust the hour angle for the observer's longitude:
