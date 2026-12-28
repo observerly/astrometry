@@ -277,6 +277,14 @@ export function doesBodyRiseOrSet(
   // We only need to consider the declination of the target object:
   const { dec } = target
 
+  // The altitude of the object does not change through the day for an observer at exactly either
+  // pole, or for an object at exactly either celestial pole, and so it never crosses the horizon,
+  // even where it lies at exactly the horizon. The cosine of 90° is ~6.1e-17, and not zero, and so
+  // the transit parameters of such an object are otherwise finite, e.g., within the range ±1:
+  if (Math.abs(latitude) === 90 || Math.abs(dec) === 90) {
+    return false
+  }
+
   // The elevation of the observer depresses their local horizon below the astronomical horizon,
   // and so the object rises earlier, and sets later, than it does at sea level:
   const h = horizon - getLocalHorizon(observer.elevation ?? 0)
@@ -296,8 +304,8 @@ export function doesBodyRiseOrSet(
     (Math.cos(radians(latitude)) * Math.cos(radians(dec)))
 
   // The conditions are negated so that a parameter that is not a finite number does not satisfy
-  // them, e.g., where the denominator vanishes for an observer at a pole, or for an object at a
-  // pole, and so a body without a resolvable rise and set neither rises nor sets:
+  // them, e.g., for a coordinate or a horizon that is NaN, and so a body without a resolvable rise
+  // and set neither rises nor sets:
   if (!(Math.abs(Ar) <= 1) || !(Math.abs(H1) <= 1)) {
     return false
   }
