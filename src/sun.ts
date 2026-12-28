@@ -794,10 +794,12 @@ export function getSolarNoon(datetime: Date, observer: GeographicCoordinate): Da
 /*****************************************************************************************************************/
 
 // The crossing of the geometric altitude of the Sun through the standard almanac altitude of
-// rise and set, resolved by a bisection between the meridian transit and the lower culmination
-// half a solar day to either side of it, between which the altitude is monotonic:
-const getSolarHorizonCrossing = (
-  transit: number,
+// rise and set, resolved by a bisection between the start and the end of an interval in which the
+// altitude is monotonic (in Unix milliseconds), e.g., upwards for the rise, and downwards for the
+// set:
+const getSolarHorizonCrossingWithin = (
+  start: number,
+  end: number,
   observer: GeographicCoordinate,
   rise: boolean
 ): Date | null => {
@@ -805,11 +807,11 @@ const getSolarHorizonCrossing = (
   // astronomical horizon by the elevation of the observer:
   const h = SOLAR_STANDARD_ALTITUDE_OF_RISE_AND_SET - getLocalHorizon(observer.elevation ?? 0)
 
-  // The end of the interval at which the Sun is at its lowest, e.g., the lower culmination
-  // before the transit for the rise, and the one after it for the set:
-  let below = transit + (rise ? -12 : 12) * 3600000
+  // The end of the interval at which the Sun is at its lowest, e.g., its start for the rise, and
+  // its end for the set:
+  let below = rise ? start : end
 
-  let above = transit
+  let above = rise ? end : start
 
   // The Sun does not cross the horizon for an observer in perpetual daylight or in perpetual
   // night. The conditions are negated so that an altitude that is not a number does not resolve
@@ -832,6 +834,31 @@ const getSolarHorizonCrossing = (
   }
 
   return new Date((above + below) / 2)
+}
+
+/*****************************************************************************************************************/
+
+// The crossing of the geometric altitude of the Sun through the standard almanac altitude of
+// rise and set, between the meridian transit and the lower culmination half a solar day to either
+// side of it, between which the altitude is monotonic:
+const getSolarHorizonCrossing = (
+  transit: number,
+  observer: GeographicCoordinate,
+  rise: boolean
+): Date | null => {
+  const before = transit - 12 * 3600000
+
+  const after = transit + 12 * 3600000
+
+  // The Sun rises before the transit and sets after it, other than for an observer at a pole, or
+  // within a fraction of a degree of one, where the motion of the Sun in declination outweighs its
+  // diurnal arc, and so where the one sunrise of the year can follow the transit, and the one
+  // sunset of the year can precede it:
+  return rise
+    ? (getSolarHorizonCrossingWithin(before, transit, observer, rise) ??
+        getSolarHorizonCrossingWithin(transit, after, observer, rise))
+    : (getSolarHorizonCrossingWithin(transit, after, observer, rise) ??
+        getSolarHorizonCrossingWithin(before, transit, observer, rise))
 }
 
 /*****************************************************************************************************************/

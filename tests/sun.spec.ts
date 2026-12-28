@@ -926,6 +926,40 @@ describe('getSunrise', () => {
     getSunrise(when, { latitude: 49.914425, longitude: -6.315165 })
     expect(when).toEqual(new Date('2021-05-14T00:00:00.000+00:00'))
   })
+
+  // The altitude of the Sun for an observer at a pole is its declination, and so the Sun rises once
+  // in the year, at any time of the day. The reference is the time at which the declination of the
+  // Sun crosses the standard altitude:
+  it.each([
+    {
+      latitude: 90,
+      date: '2022-03-18',
+      sunrise: '2022-03-18T12:57:17.559Z'
+    },
+    {
+      latitude: 90,
+      date: '2023-03-18',
+      sunrise: '2023-03-18T18:51:32.825Z'
+    },
+    {
+      latitude: -90,
+      date: '2021-09-20',
+      sunrise: '2021-09-20T15:53:39.471Z'
+    },
+    {
+      latitude: -90,
+      date: '2022-09-20',
+      sunrise: '2022-09-20T21:39:26.787Z'
+    }
+  ])(
+    'should return the sunrise after the transit on $date at a latitude of $latitude°',
+    ({ latitude, date, sunrise }) => {
+      const event = getSunrise(new Date(date), { latitude, longitude: 0 })
+
+      expect(event).toBeInstanceOf(Date)
+      expect(event?.getTime()).toBeCloseTo(new Date(sunrise).getTime(), -3)
+    }
+  )
 })
 
 /*****************************************************************************************************************/
@@ -965,6 +999,35 @@ describe('getSunset', () => {
     getSunset(when, { latitude: 49.914425, longitude: -6.315165 })
     expect(when).toEqual(new Date('2021-05-14T00:00:00.000+00:00'))
   })
+
+  // The altitude of the Sun for an observer at a pole is its declination, and so the Sun sets once
+  // in the year, at any time of the day. The reference is the time at which the declination of the
+  // Sun crosses the standard altitude:
+  it.each([
+    {
+      latitude: 90,
+      date: '2022-09-25',
+      sunset: '2022-09-25T04:25:13.434Z'
+    },
+    {
+      latitude: 90,
+      date: '2023-09-25',
+      sunset: '2023-09-25T10:12:07.258Z'
+    },
+    {
+      latitude: -90,
+      date: '2024-03-22',
+      sunset: '2024-03-22T05:45:11.243Z'
+    }
+  ])(
+    'should return the sunset before the transit on $date at a latitude of $latitude°',
+    ({ latitude, date, sunset }) => {
+      const event = getSunset(new Date(date), { latitude, longitude: 0 })
+
+      expect(event).toBeInstanceOf(Date)
+      expect(event?.getTime()).toBeCloseTo(new Date(sunset).getTime(), -3)
+    }
+  )
 })
 
 /*****************************************************************************************************************/
