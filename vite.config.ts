@@ -6,8 +6,6 @@
 
 /*****************************************************************************************************************/
 
-import typescript from '@rollup/plugin-typescript'
-
 import { resolve } from 'path'
 
 import type { BuildOptions } from 'vite'
@@ -92,16 +90,6 @@ export default defineConfig({
     },
     watch: false
   },
-  plugins: [
-    typescript({
-      declaration: true,
-      // N.B. The build is typed from its own tsconfig, which includes only the source. The root
-      // tsconfig includes the specs also, so as to typecheck them, which widens the inferred root
-      // of the program to the workspace, and emits the declarations to dist/src rather than to
-      // dist, where every "types" entry of the package resolves them:
-      tsconfig: resolve(import.meta.dirname, 'tsconfig.build.json')
-    })
-  ],
   resolve: {
     alias: {
       '@': resolve(import.meta.dirname, '/src')
