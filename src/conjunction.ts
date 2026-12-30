@@ -15,9 +15,13 @@ import type {
   Interval
 } from './common'
 
-import { convertEclipticToEquatorial, convertEquatorialToHorizontal } from './coordinates'
+import {
+  convertEclipticToEquatorial,
+  convertEquatorialToHorizontal,
+  convertHorizontalToEquatorial
+} from './coordinates'
 
-import { getLunarEquatorialCoordinate } from './moon'
+import { getLunarDistance, getLunarEquatorialCoordinate } from './moon'
 
 import {
   getPlanetaryGeocentricEclipticCoordinate,
@@ -490,6 +494,9 @@ const REGULUS: EquatorialCoordinate = { ra: 152.093, dec: 11.9672 }
  * returning only those that are in conjunction with each other (as determined by the angular
  * separation threshold).
  *
+ * N.B. The Moon is corrected for its diurnal parallax, e.g., both its horizontal and its equatorial
+ * coordinate are of its place as seen by the observer, and not as seen from the centre of the Earth.
+ *
  * @param interval - The interval to search for the initial conjunction.
  * @param observer - The geographic coordinate of the observer.
  * @param horizon - The minimum altitude of the targets above the horizon.
@@ -534,7 +541,12 @@ export function findConjunctions(
   }
 
   while (from <= to) {
-    const moon = getLunarEquatorialCoordinate(from)
+    // The Moon is near enough to the Earth that parallax moves it by up to ~1° for an observer on the
+    // surface, and so it is resolved for the observer by giving its distance (in SI metres):
+    const moon = convertEquatorialToHorizontal(from, observer, {
+      ...getLunarEquatorialCoordinate(from),
+      distance: getLunarDistance(from)
+    })
 
     // The coordinates of the stars are of the standard epoch, and so they are precessed to the
     // epoch of the observation: the equinox carries them by ~22 arcminutes over the quarter
@@ -561,7 +573,9 @@ export function findConjunctions(
       {
         name: 'Moon',
         ...moon,
-        ...convertEquatorialToHorizontal(from, observer, moon)
+        // The equatorial coordinate is of the place the observer sees too, as the midpoint of a pair
+        // is taken from it:
+        ...convertHorizontalToEquatorial(from, observer, moon)
       },
       ...stars
     ]
