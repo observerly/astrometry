@@ -21,6 +21,7 @@ import { type BuildOptions, defineConfig } from 'vite'
 const modules = [
   'aberration',
   'apparent',
+  'asterisms',
   'astrometry',
   'calendar',
   'common',

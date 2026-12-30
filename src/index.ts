@@ -21,6 +21,10 @@ export { getApparentEquatorialCoordinate } from './apparent'
 
 /*****************************************************************************************************************/
 
+export { type Asterism, type AsterismName, asterisms } from './asterisms'
+
+/*****************************************************************************************************************/
+
 export {
   GAST,
   GST,
