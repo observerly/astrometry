@@ -1263,6 +1263,77 @@ describe('findConjunctions()', () => {
     expect(conjunction?.datetime).toEqual(new Date('2026-12-31T21:40:00Z'))
     expect(conjunction?.angularSeparation).toBeCloseTo(3.755, 3)
   })
+
+  it('should resolve the closest approach of Antares and the Moon', () => {
+    const conjunction = findConjunctions(
+      {
+        from: new Date('2027-07-14T12:00:00Z'),
+        to: new Date('2027-07-15T12:00:00Z')
+      },
+      { latitude: 49.89, longitude: -6.35, elevation: 0 }
+    ).get('Antares-Moon')
+
+    expect(conjunction?.datetime).toEqual(new Date('2027-07-14T19:20:00Z'))
+    expect(conjunction?.angularSeparation).toBeCloseTo(0.8123, 3)
+  })
+
+  it('should resolve the closest approach of the Moon and the Pleiades', () => {
+    // The Moon passes over the cluster, within a few arcminutes of Alcyone, its brightest star:
+    const conjunction = findConjunctions(
+      {
+        from: new Date('2027-08-24T12:00:00Z'),
+        to: new Date('2027-08-25T12:00:00Z')
+      },
+      { latitude: 49.89, longitude: -6.35, elevation: 0 }
+    ).get('Moon-Pleiades')
+
+    expect(conjunction?.datetime).toEqual(new Date('2027-08-24T23:20:00Z'))
+    expect(conjunction?.angularSeparation).toBeCloseTo(0.0344, 3)
+  })
+
+  it('should resolve the closest approach of the Moon and Pollux', () => {
+    const conjunction = findConjunctions(
+      {
+        from: new Date('2027-01-21T12:00:00Z'),
+        to: new Date('2027-01-22T12:00:00Z')
+      },
+      { latitude: 49.89, longitude: -6.35, elevation: 0 },
+      { angularSeparationThreshold: 5 }
+    ).get('Moon-Pollux')
+
+    expect(conjunction?.datetime).toEqual(new Date('2027-01-21T21:20:00Z'))
+    expect(conjunction?.angularSeparation).toBeCloseTo(4.6381, 3)
+  })
+
+  it('should resolve the closest approach of Aldebaran and Venus', () => {
+    const conjunction = findConjunctions(
+      {
+        from: new Date('2027-06-16T12:00:00Z'),
+        to: new Date('2027-06-17T12:00:00Z')
+      },
+      { latitude: 49.89, longitude: -6.35, elevation: 0 },
+      { angularSeparationThreshold: 5 }
+    ).get('Aldebaran-Venus')
+
+    expect(conjunction?.datetime).toEqual(new Date('2027-06-16T17:40:00Z'))
+    expect(conjunction?.angularSeparation).toBeCloseTo(4.7525, 3)
+  })
+
+  it('should not resolve the Moon and Pollux at the default threshold', () => {
+    const interval = {
+      from: new Date('2027-01-21T12:00:00Z'),
+      to: new Date('2027-01-22T12:00:00Z')
+    }
+
+    const observer = { latitude: 49.89, longitude: -6.35, elevation: 0 }
+
+    expect(findConjunctions(interval, observer).has('Moon-Pollux')).toBe(false)
+
+    // The pair is absent for its separation, and not because Pollux is missing from the search:
+    expect(
+      findConjunctions(interval, observer, { angularSeparationThreshold: 5 }).has('Moon-Pollux')
+    ).toBe(true)
+  })
 })
 
 /*****************************************************************************************************************/
