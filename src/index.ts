@@ -272,6 +272,7 @@ export {
   EclipseType,
   getLunarEclipse,
   getSolarEclipse,
+  getSolarSarosNumber,
   isLunarEclipse,
   isSolarEclipse
 } from './eclipse'
