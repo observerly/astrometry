@@ -267,6 +267,8 @@ getConstellation(betelgeuse)?.name
 
 Every IAU constellation is also exported by name, e.g., `orion`, with its abbreviation, meaning and a GeoJSON feature.
 
+Well known patterns of stars, e.g., the Summer Triangle or the Plough, are given by the `asterisms` map, each with its name and a GeoJSON feature.
+
 ### Planning
 
 How good is it to observe Betelgeuse right now?
