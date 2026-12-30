@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  getJulianDate,
   getLunarEclipse,
   getLunarSarosNumber,
   getSolarEclipse,
@@ -307,6 +308,46 @@ describe('getLunarEclipse', () => {
       }
 
       expect(eclipse.isCentral).toBe(isCentral)
+    }
+  )
+
+  it.each([
+    ['-1999 Jun 26', '-001999-06-09T14:13:28Z', -49455.5, 'penumbral', -1.0981],
+    ['-1998 May 17', '-001998-04-30T05:47:36Z', -49444.5, 'partial', 0.8988],
+    ['-1997 May 06', '-001997-04-19T18:57:01Z', -49432.5, 'total', 0.1003],
+    ['-1989 Jun 06', '-001989-05-20T14:31:12Z', -49332.5, 'total', 0.4062],
+    ['-1950 Apr 27', '-001950-04-10T17:47:12Z', -48851.5, 'total', -0.056],
+    ['-1931 Oct 20', '-001931-10-03T22:30:56Z', -48610.5, 'partial', -0.7511],
+    ['-1799 Mar 09', '-001799-02-22T18:46:06Z', -46985.5, 'partial', -0.7436],
+    ['-1782 Oct 23', '-001782-10-08T13:00:22Z', -46767.5, 'penumbral', -1.2883],
+    ['-1773 Oct 14', '-001773-09-29T10:44:03Z', -46656.5, 'total', -0.1217],
+    ['-1709 May 03', '-001709-04-18T03:36:10Z', -45870.5, 'penumbral', -1.1322],
+    ['-1699 May 11', '-001699-04-27T14:36:06Z', -45746.5, 'penumbral', -1.006],
+    ['-1690 May 02', '-001690-04-18T10:39:50Z', -45635.5, 'partial', -0.4559],
+    ['-1672 Nov 06', '-001672-10-23T10:40:38Z', -45406.5, 'total', 0.1452],
+    ['-1653 May 13', '-001653-04-29T05:47:00Z', -45177.5, 'total', 0.1691],
+    ['-1634 May 13', '-001634-04-29T02:25:16Z', -44942.5, 'partial', 0.8361],
+    ['-1615 May 13', '-001615-04-29T02:56:56Z', -44707.5, 'penumbral', 1.472]
+  ])(
+    'should return the ancient lunar eclipse of %s in the catalogue of NASA',
+    (_, iso, k, type, γ) => {
+      // The reference is the "Five Millennium Catalog of Lunar Eclipses" of Espenak & Meeus (NASA), whose
+      // Julian calendar date is given here in the proleptic Gregorian calendar, and whose lunation number is
+      // that of the New Moon half a lunation before k:
+      const eclipse = getLunarEclipse(new Date(iso), { latitude: 0, longitude: 0, elevation: 0 })
+
+      expect(eclipse).not.toBe(false)
+
+      if (!eclipse) {
+        throw new Error('Expected a lunar eclipse')
+      }
+
+      expect(eclipse.k).toBe(k)
+      expect(eclipse.type).toBe(type)
+      expect(Math.abs(eclipse.γ - γ)).toBeLessThan(0.006)
+
+      // The maximum is within 10 minutes of the reference, both of them in Terrestrial Time (TT):
+      expect(Math.abs(eclipse.JD - getJulianDate(new Date(iso)))).toBeLessThan(10 / 1440)
     }
   )
 })
@@ -691,6 +732,79 @@ describe('getSolarEclipse', () => {
       }
 
       expect(Math.abs(eclipse.γ - γ)).toBeLessThan(0.001)
+    }
+  )
+
+  it.each([
+    ['-1999 Jun 12', '-001999-05-26T03:14:51Z', 180, -49456, 'total', -0.2701],
+    ['-1999 Dec 05', '-001999-11-18T23:45:23Z', 180, -49450, 'annular', -0.2317],
+    ['-1998 Nov 25', '-001998-11-08T05:57:03Z', 180, -49438, 'annular', -0.9045],
+    ['-1997 May 22', '-001997-05-05T02:45:35Z', 180, -49432, 'partial', 1.3253],
+    ['-1990 Nov 26', '-001990-11-09T19:21:37Z', 180, -49339, 'partial', -1.2517],
+    ['-1941 May 02', '-001941-04-15T13:57:20Z', 0, -48740, 'annular-total', -0.1717],
+    ['-1912 Apr 12', '-001912-03-26T02:33:41Z', 180, -48382, 'total', 0.0431],
+    ['-1782 Oct 09', '-001782-09-24T12:37:27Z', 0, -46768, 'annular', -0.0506],
+    ['-1773 Oct 30', '-001773-10-15T00:28:20Z', 180, -46656, 'partial', -1.3904],
+    ['-1736 Oct 10', '-001736-09-25T00:40:09Z', 180, -46199, 'annular', 0.9103],
+    ['-1709 May 17', '-001709-05-02T12:02:25Z', 0, -45870, 'total', -0.2214],
+    ['-1699 Apr 27', '-001699-04-13T05:37:08Z', 180, -45747, 'total', -0.3386],
+    ['-1644 May 18', '-001644-05-04T16:54:40Z', 0, -45066, 'annular-total', 0.2002],
+    ['-1640 Aug 30', '-001640-08-16T08:24:11Z', 0, -45013, 'annular', -0.4982],
+    ['-1620 Jul 20', '-001620-07-06T09:55:17Z', 0, -44767, 'total', 0.8927],
+    ['-1610 Jul 30', '-001610-07-16T08:59:13Z', 0, -44643, 'partial', 1.1127]
+  ])(
+    'should return the ancient solar eclipse of %s in the catalogue of NASA',
+    (_, iso, longitude, k, type, γ) => {
+      // The reference is the "Five Millennium Catalog of Solar Eclipses" of Espenak & Meeus (NASA), whose
+      // Julian calendar date is given here in the proleptic Gregorian calendar, and whose lunation number is
+      // k. The observer is on the equator, on the side of the Earth that faces the Sun:
+      const eclipse = getSolarEclipse(new Date(iso), { latitude: 0, longitude, elevation: 0 })
+
+      expect(eclipse).not.toBe(false)
+
+      if (!eclipse) {
+        throw new Error('Expected a solar eclipse')
+      }
+
+      expect(eclipse.k).toBe(k)
+      expect(eclipse.type).toBe(type)
+      expect(Math.abs(eclipse.γ - γ)).toBeLessThan(0.003)
+
+      // The maximum is within 10 minutes of the reference, both of them in Terrestrial Time (TT):
+      expect(Math.abs(eclipse.JD - getJulianDate(new Date(iso)))).toBeLessThan(10 / 1440)
+    }
+  )
+
+  it.each([
+    ['3425 Jan 12', '3425-01-12T06:15:52Z', 0, 17625, 'annular', 0.7234],
+    ['3648 Dec 27', '3648-12-27T13:35:41Z', 0, 20395, 'annular-total', 0.3253],
+    ['3742 Dec 10', '3742-12-10T09:47:39Z', 0, 21557, 'annular', 0.2425],
+    ['3973 Jul 13', '3973-07-13T18:54:49Z', 180, 24409, 'total', -0.2416],
+    ['4009 Aug 04', '4009-08-04T10:00:56Z', 0, 24855, 'total', -0.3853],
+    ['4712 Nov 04', '4712-11-04T19:01:26Z', 180, 33553, 'annular-total', 0.4688],
+    ['4903 Feb 02', '4903-02-02T02:18:24Z', 180, 35906, 'annular', 0.601],
+    ['4921 Aug 08', '4921-08-08T16:28:39Z', 0, 36135, 'total', -0.131],
+    ['5576 Nov 27', '5576-11-27T12:01:28Z', 0, 44240, 'annular-total', 0.0704],
+    ['5833 Feb 16', '5833-02-16T09:26:13Z', 0, 47409, 'annular', 0.4597]
+  ])(
+    'should return the far-future solar eclipse of %s in the catalogue of NASA',
+    (_, iso, longitude, k, type, γ) => {
+      // The reference is the "Catalog of Long Solar Eclipses: -3999 to 6000" of Espenak (NASA), whose lunation
+      // number is k. The observer is on the equator, on the side of the Earth that faces the Sun:
+      const eclipse = getSolarEclipse(new Date(iso), { latitude: 0, longitude, elevation: 0 })
+
+      expect(eclipse).not.toBe(false)
+
+      if (!eclipse) {
+        throw new Error('Expected a solar eclipse')
+      }
+
+      expect(eclipse.k).toBe(k)
+      expect(eclipse.type).toBe(type)
+      expect(Math.abs(eclipse.γ - γ)).toBeLessThan(0.003)
+
+      // The maximum is within 10 minutes of the reference, both of them in Terrestrial Time (TT):
+      expect(Math.abs(eclipse.JD - getJulianDate(new Date(iso)))).toBeLessThan(10 / 1440)
     }
   )
 })

@@ -145,8 +145,9 @@ export type Eclipse = {
 function snap(datetime: Date, q: number): number {
   // Get the decimal year to some precision:
   const y = datetime.getUTCFullYear() + datetime.getUTCMonth() / 12 + datetime.getUTCDate() / 365.25
-  // Get the number of new moons since the standard epoch J
-  const k = (y - 2000) * 12.3685
+  // Get the number of new moons since the standard epoch J, at the mean number of lunations in a Gregorian year,
+  // e.g., ~12.368277. The 12.3685 of Meeus gains a lunation on it every ~4,500 years:
+  const k = (y - 2000) * (365.2425 / 29.530588861)
   // Snap it to either a new Moon or a full Moon:
   return Math.floor(k - q + 0.5) + q
 }
