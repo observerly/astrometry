@@ -1166,6 +1166,103 @@ describe('findConjunctions()', () => {
       ).toThrow('Invalid step: stepMinutes must be finite and greater than zero')
     }
   })
+
+  it('should resolve the Moon for the observer in the closest approach of Jupiter and the Moon', () => {
+    const conjunctions = findConjunctions(
+      {
+        from: new Date('2027-01-23T12:00:00Z'),
+        to: new Date('2027-01-24T12:00:00Z')
+      },
+      { latitude: 49.89, longitude: -6.35, elevation: 0 }
+    )
+
+    const conjunction = conjunctions.get('Jupiter-Moon')
+
+    // From the centre of the Earth, the closest approach is instead 1.2646° at 23:20:
+    expect(conjunction?.datetime).toEqual(new Date('2027-01-23T22:20:00Z'))
+    expect(conjunction?.angularSeparation).toBeCloseTo(1.6487, 3)
+  })
+
+  it('should give the equatorial coordinate of the Moon as the observer sees it', () => {
+    const conjunctions = findConjunctions(
+      {
+        from: new Date('2027-01-23T12:00:00Z'),
+        to: new Date('2027-01-24T12:00:00Z')
+      },
+      { latitude: 49.89, longitude: -6.35, elevation: 0 }
+    )
+
+    const conjunction = conjunctions.get('Jupiter-Moon')
+
+    const moon = conjunction?.targets.find(({ name }) => name === 'Moon')
+
+    expect(moon?.ra).toBeCloseTo(146.3672, 3)
+    expect(moon?.dec).toBeCloseTo(12.8315, 3)
+
+    // The place of the Moon from the centre of the Earth is more than half a degree away in both:
+    const geocentric = getLunarEquatorialCoordinate(new Date('2027-01-23T22:20:00Z'))
+
+    expect(geocentric.ra).toBeCloseTo(145.8192, 3)
+    expect(geocentric.dec).toBeCloseTo(13.4979, 3)
+  })
+
+  it('should resolve the midpoint of a pair from the Moon as the observer sees it', () => {
+    const conjunctions = findConjunctions(
+      {
+        from: new Date('2027-01-23T12:00:00Z'),
+        to: new Date('2027-01-24T12:00:00Z')
+      },
+      { latitude: 49.89, longitude: -6.35, elevation: 0 }
+    )
+
+    const conjunction = conjunctions.get('Jupiter-Moon')
+
+    const planet = conjunction?.targets.find(({ name }) => name === 'Jupiter')
+
+    expect(planet).toBeDefined()
+
+    if (!planet) {
+      throw new Error('Jupiter is not among the targets of the conjunction')
+    }
+
+    const { ra, dec } = getMidpointEquatorialCoordinate(planet, { ra: 146.3672, dec: 12.8315 })
+
+    expect(conjunction?.ra).toBeCloseTo(ra, 3)
+    expect(conjunction?.dec).toBeCloseTo(dec, 3)
+  })
+
+  it('should not resolve the Moon and Spica at the default threshold when the observer sees them further apart', () => {
+    // From the centre of the Earth, the closest approach is 3.2022°, but the observer sees 4.0903°:
+    const interval = {
+      from: new Date('2026-12-31T12:00:00Z'),
+      to: new Date('2027-01-01T12:00:00Z')
+    }
+
+    const observer = { latitude: 49.89, longitude: -6.35, elevation: 0 }
+
+    expect(findConjunctions(interval, observer).has('Moon-Spica')).toBe(false)
+
+    const conjunction = findConjunctions(interval, observer, {
+      angularSeparationThreshold: 5
+    }).get('Moon-Spica')
+
+    expect(conjunction?.datetime).toEqual(new Date('2027-01-01T03:20:00Z'))
+    expect(conjunction?.angularSeparation).toBeCloseTo(4.0903, 3)
+  })
+
+  it('should not change the closest approach of a pair without the Moon', () => {
+    const conjunction = findConjunctions(
+      {
+        from: new Date('2026-12-31T12:00:00Z'),
+        to: new Date('2027-01-01T12:00:00Z')
+      },
+      { latitude: 49.89, longitude: -6.35, elevation: 0 },
+      { angularSeparationThreshold: 5 }
+    ).get('Jupiter-Regulus')
+
+    expect(conjunction?.datetime).toEqual(new Date('2026-12-31T21:40:00Z'))
+    expect(conjunction?.angularSeparation).toBeCloseTo(3.755, 3)
+  })
 })
 
 /*****************************************************************************************************************/
