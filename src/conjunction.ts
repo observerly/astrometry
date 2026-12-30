@@ -487,12 +487,37 @@ const REGULUS: EquatorialCoordinate = { ra: 152.093, dec: 11.9672 }
 
 /*****************************************************************************************************************/
 
+// The equatorial coordinate, of the standard epoch, of Aldebaran, α Tauri, which lies ~5.5° south of
+// the ecliptic, and which the Moon and the planets therefore pass close to:
+const ALDEBARAN: EquatorialCoordinate = { ra: 68.9802, dec: 16.5093 }
+
+/*****************************************************************************************************************/
+
+// The equatorial coordinate, of the standard epoch, of Antares, α Scorpii, which lies ~4.6° south of
+// the ecliptic, and which the Moon and the planets therefore pass close to:
+const ANTARES: EquatorialCoordinate = { ra: 247.3519, dec: -26.432 }
+
+/*****************************************************************************************************************/
+
+// The equatorial coordinate, of the standard epoch, of Pollux, β Geminorum, which lies ~6.7° north of
+// the ecliptic, and which the Moon and the planets therefore pass close to:
+const POLLUX: EquatorialCoordinate = { ra: 116.329, dec: 28.0262 }
+
+/*****************************************************************************************************************/
+
+// The equatorial coordinate, of the standard epoch, of the Pleiades, which lie ~4.1° north of the
+// ecliptic, and which the Moon and the planets therefore pass close to. The Pleiades are a cluster
+// ~2° wide, and so the coordinate is that of Alcyone, η Tauri, the brightest star of the cluster:
+const PLEIADES: EquatorialCoordinate = { ra: 56.8712, dec: 24.1051 }
+
+/*****************************************************************************************************************/
+
 /**
  * findConjunctions
  *
- * Finds all conjunctions of the planets, the Moon, Spica and Regulus within a given time interval,
- * returning only those that are in conjunction with each other (as determined by the angular
- * separation threshold).
+ * Finds all conjunctions of the planets, the Moon, Spica, Regulus, Aldebaran, Antares, Pollux and the
+ * Pleiades within a given time interval, returning only those that are in conjunction with each other
+ * (as determined by the angular separation threshold).
  *
  * N.B. The Moon is corrected for its diurnal parallax, e.g., both its horizontal and its equatorial
  * coordinate are of its place as seen by the observer, and not as seen from the centre of the Earth.
@@ -555,7 +580,11 @@ export function findConjunctions(
     const stars = (
       [
         ['Spica', SPICA],
-        ['Regulus', REGULUS]
+        ['Regulus', REGULUS],
+        ['Aldebaran', ALDEBARAN],
+        ['Antares', ANTARES],
+        ['Pollux', POLLUX],
+        ['Pleiades', PLEIADES]
       ] as const
     ).map(([name, star]) => {
       const precession = getCorrectionToEquatorialForPrecessionOfEquinoxes(from, star)
