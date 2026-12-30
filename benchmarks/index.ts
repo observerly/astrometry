@@ -32,7 +32,7 @@ const betelgeuse: EquatorialCoordinate = { ra: 88.7929583, dec: 7.4070639 }
 /*****************************************************************************************************************/
 
 bench.add('equatorial coordinate to horizontal coordinate transformation', () => {
-  const { alt, az } = convertEquatorialToHorizontal(datetime, { latitude, longitude }, betelgeuse)
+  convertEquatorialToHorizontal(datetime, { latitude, longitude }, betelgeuse)
 })
 
 /*****************************************************************************************************************/
