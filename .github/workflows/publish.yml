@@ -34,14 +34,6 @@ jobs:
           # Defaults to the user or organization that owns the workflow file:
           scope: '@observerly'
 
-      - name: Cache node_modules 📦
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-
       - name: Install pnpm globally
         run: npm install -g pnpm@11.20.0
 
