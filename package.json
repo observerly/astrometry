@@ -277,7 +277,7 @@
   },
   "scripts": {
     "prepare": "husky",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && tsc --project tsconfig.build.json",
     "format": "npx @biomejs/biome format --write .",
     "format:check": "npx @biomejs/biome format .",
     "lint": "npx @biomejs/biome lint --write .",
@@ -292,17 +292,14 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.4",
     "@changesets/cli": "^2.26.2",
-    "@rollup/plugin-typescript": "^11.1.6",
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^5.1.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "path": "^0.12.7",
-    "rollup": "^4.14.1",
     "tinybench": "^2.8.0",
-    "tslib": "^2.6.1",
     "tsx": "^4.16.2",
-    "typescript": "5.3.3",
+    "typescript": "7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },

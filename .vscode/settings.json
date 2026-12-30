@@ -3,7 +3,6 @@
   "editor.defaultFormatter": "biomejs.biome",
   "typescript.preferences.importModuleSpecifier": "relative",
   "typescript.format.enable": false,
-  "typescript.tsdk": "node_modules/typescript/lib",
   "[typescript]": {
     "editor.defaultFormatter": "biomejs.biome"
   },
