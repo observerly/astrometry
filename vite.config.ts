@@ -8,72 +8,7 @@
 
 import { resolve } from 'path'
 
-import type { BuildOptions } from 'vite'
-
 import { defineConfig } from 'vitest/config'
-
-/*****************************************************************************************************************/
-
-const modules = [
-  'aberration',
-  'apparent',
-  'asterisms',
-  'astrometry',
-  'calendar',
-  'common',
-  'conjunction',
-  'constants',
-  'constellations',
-  'constraints',
-  'coordinates',
-  'earth',
-  'eclipse',
-  'ecliptic',
-  'epoch',
-  'frames',
-  'galactic',
-  'gravity',
-  'humanize',
-  'iers',
-  'maths',
-  'moon',
-  'night',
-  'nutation',
-  'observation',
-  'observer',
-  'occultation',
-  'optics',
-  'orbit',
-  'parallax',
-  'planets',
-  'precession',
-  'projection',
-  'quality',
-  'refraction',
-  'seeing',
-  'sgp4',
-  'sun',
-  'temporal',
-  'time',
-  'tle',
-  'transit',
-  'twilight',
-  'utilities',
-  'wcs'
-] as const
-
-/*****************************************************************************************************************/
-
-const entrypoints = Object.assign(
-  {
-    index: resolve(import.meta.dirname, 'src/index.ts')
-  },
-  ...modules.map(module => {
-    return {
-      [module]: resolve(import.meta.dirname, `src/${module}.ts`)
-    }
-  })
-) satisfies NonNullable<BuildOptions['rolldownOptions']>['input']
 
 /*****************************************************************************************************************/
 
@@ -94,25 +29,6 @@ export default defineConfig({
     alias: {
       '@': resolve(import.meta.dirname, '/src')
     }
-  },
-  build: {
-    outDir: './dist',
-    // N.B. The syntax of the package is held at ES2020, as the default target of vite is raised with
-    // each major version, and would otherwise raise that required of the consumer, e.g., to ??=:
-    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
-    lib: {
-      // Could also be a dictionary or array of multiple entry points
-      entry: entrypoints,
-      name: '@observerly/astrometry'
-    },
-    rolldownOptions: {
-      external: ['./playground/*.ts'],
-      input: entrypoints,
-      output: {
-        preserveModules: false
-      }
-    },
-    sourcemap: true
   }
 })
 

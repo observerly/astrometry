@@ -23,10 +23,10 @@ const exports = Object.keys(
   .filter(key => key !== '.')
   .map(key => key.slice(2))
 
-// The modules the build is configured to emit, parsed from the vite configuration:
-const vite = readFileSync(join(root, 'vite.config.ts'), 'utf-8')
+// The modules the build is configured to emit, parsed from the tsdown configuration:
+const tsdown = readFileSync(join(root, 'tsdown.config.ts'), 'utf-8')
 
-const modules = [...vite.matchAll(/^ {2}'([a-z0-9]+)',?$/gm)].map(([, module]) => module)
+const modules = [...tsdown.matchAll(/^ {2}'([a-z0-9]+)',?$/gm)].map(([, module]) => module)
 
 // The modules the root index re-exports:
 const index = [
@@ -42,7 +42,7 @@ describe('the subpath exports of the package', () => {
     }
   })
 
-  it('should build every subpath, e.g., every subpath is a module of the vite configuration', () => {
+  it('should build every subpath, e.g., every subpath is a module of the tsdown configuration', () => {
     // A subpath that the build does not emit resolves to a file that does not exist for every
     // consumer of the published package:
     for (const subpath of exports) {
