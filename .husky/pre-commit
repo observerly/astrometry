@@ -1,0 +1,4 @@
+# Git clients launched outside of a shell, e.g., GitHub Desktop, do not inherit the PATH to pnpm:
+export PATH="${PNPM_HOME:-$HOME/Library/pnpm}:$PATH"
+
+pnpm exec lint-staged
