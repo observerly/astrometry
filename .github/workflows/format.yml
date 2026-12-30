@@ -18,25 +18,22 @@ jobs:
       - name: Checkout 🛎
         uses: actions/checkout@v6
 
+      # N.B. pnpm is installed before node, as setup-node resolves the pnpm store so as to cache it:
+      - name: Install pnpm 📦
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.20.0
+
       # Setup .npmrc file to resolve the dependencies of the package from npm
       - name: Setup node env 🏗 and .npmrc file to resolve from npm
         uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
+          # Caches the pnpm store, keyed on the hash of pnpm-lock.yaml:
+          cache: pnpm
           registry-url: 'https://registry.npmjs.org/'
           # Defaults to the user or organization that owns the workflow file:
           scope: '@observerly'
-
-      - name: Cache node_modules 📦
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-
-      - name: Install pnpm globally
-        run: npm install -g pnpm@11.20.0
 
       - name: Install project dependencies 👨🏻‍💻
         run: pnpm install
