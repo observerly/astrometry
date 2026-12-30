@@ -9,9 +9,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  convertDegreesToRadians as radians,
-  convertRadiansToDegrees as degrees,
   convertEclipticToEquatorial,
+  convertRadiansToDegrees as degrees,
   getEquatorialToEclipticMatrix,
   getMatrixProduct,
   getNutationMatrix,
@@ -27,7 +26,8 @@ import {
   getRotatedCartesianCoordinate,
   getRotationMatrix,
   getSolarEquationOfCenter,
-  planets
+  planets,
+  convertDegreesToRadians as radians
 } from '../src'
 
 import { MEAN_OBLIQUITY_OF_THE_ECLIPTIC_AT_J2000 } from '../src/constants'
