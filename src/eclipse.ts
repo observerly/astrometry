@@ -697,6 +697,77 @@ export function isSolarEclipse(
 
 /*****************************************************************************************************************/
 
+// Get the Saros number of the solar eclipse season nearest to the given Julian date.
+function getSarosNumberOfEclipseSeason(JD: number): number {
+  // Get the number of Gregorian years since the 1st of January 1 BC, in the proleptic Gregorian calendar:
+  const y = 2000 + (JD - J2000 + 0.5) / 365.2425
+
+  // Get the index of the eclipse season:
+  const index = Math.floor((y + 2882.55) * 2.1074515 + 0.5)
+
+  // Get the number of times a five month period separates two successive eclipses:
+  const N5 = Math.floor(
+    index / 7.62263 +
+      1.024 -
+      (index / 2.107452 / 17200) ** 2 -
+      (index / 2.107452 / 22300) ** 3 +
+      0.09 * Math.sin((index - 0.79) / 0.3354265)
+  )
+
+  return 5 * index - 38 * N5
+}
+
+/*****************************************************************************************************************/
+
+/**
+ *
+ * getLunarSarosNumber()
+ *
+ * The Saros number of a lunar eclipse is the number of the series it belongs to, where the eclipses of a
+ * series follow one another every 223 lunations, e.g., ~18 years, 11 days and 8 hours.
+ *
+ * N.B. The given date may be approximate, e.g., it resolves the Saros number of the lunar eclipse nearest to
+ * it, whether or not an eclipse is in progress. Two lunar eclipses may share an eclipse season, one lunation
+ * apart, and there it is that of the eclipse at the Full Moon nearest to the given date.
+ *
+ * N.B. The two eclipses of a shared season are told apart by getLunarEclipse(), which is reliable from ~1100 BC
+ * to ~3100 AD. Outside of it, both take the one Saros number of their season, as does an eclipse that only
+ * grazes the penumbra, where getLunarEclipse() does not return it, e.g., the 18th of July 2027.
+ *
+ * @param datetime - The date and time to calculate the Saros number for.
+ * @returns The Saros number of the lunar eclipse nearest to the given date and time.
+ *
+ */
+export function getLunarSarosNumber(datetime: Date): number {
+  const JD = getJulianDate(datetime)
+
+  // Each lunar eclipse is followed half a Saros later, e.g., 111.5 lunations, by a solar eclipse season whose
+  // Saros number is 7 more than that of the lunar eclipse:
+  const saros = getSarosNumberOfEclipseSeason(JD + 111.5 * 29.530588861) - 7
+
+  // Get the number of new moons since the standard epoch J2000 of the Full Moon nearest to the given date:
+  const k = Math.round((JD - 2451550.09766) / 29.530588861 - 0.5) + 0.5
+
+  // The Saros number of the season is that of only one of its eclipses. The Saros number increases by 38 each
+  // lunation, modulo the 223 lunations of a Saros, and so where the nearest Full Moon is the other eclipse of
+  // the season, its Saros number is 38 either side of that of the season:
+  const other = [saros - 38, saros + 38].find(s => (s - 105 - 38 * (k + 111.5)) % 223 === 0)
+
+  if (other === undefined) {
+    return saros
+  }
+
+  const fullMoon = convertJulianDateToUTC(2451550.09766 + 29.530588861 * k)
+
+  // N.B. A lunar eclipse is returned wherever the observer is, e.g., whether or not the Moon is risen:
+  const eclipse = getLunarEclipse(fullMoon, { latitude: 0, longitude: 0 })
+
+  // Otherwise, the nearest Full Moon is not an eclipse, and the Saros number is that of the season:
+  return eclipse && eclipse.k === k ? other : saros
+}
+
+/*****************************************************************************************************************/
+
 /**
  *
  * getSolarSarosNumber()
@@ -718,23 +789,8 @@ export function isSolarEclipse(
 export function getSolarSarosNumber(datetime: Date): number {
   const JD = getJulianDate(datetime)
 
-  // Get the number of Gregorian years since the 1st of January 1 BC, in the proleptic Gregorian calendar:
-  const y = 2000 + (JD - J2000 + 0.5) / 365.2425
-
-  // Get the index of the eclipse season:
-  const index = Math.floor((y + 2882.55) * 2.1074515 + 0.5)
-
-  // Get the number of times a five month period separates two successive eclipses:
-  const N5 = Math.floor(
-    index / 7.62263 +
-      1.024 -
-      (index / 2.107452 / 17200) ** 2 -
-      (index / 2.107452 / 22300) ** 3 +
-      0.09 * Math.sin((index - 0.79) / 0.3354265)
-  )
-
   // Get the Saros number of the eclipse season:
-  const saros = 5 * index - 38 * N5
+  const saros = getSarosNumberOfEclipseSeason(JD)
 
   // Get the number of new moons since the standard epoch J2000 of the New Moon nearest to the given date:
   const k = Math.round((JD - 2451550.09766) / 29.530588861)

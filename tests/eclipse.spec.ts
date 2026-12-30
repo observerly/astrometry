@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   getLunarEclipse,
+  getLunarSarosNumber,
   getSolarEclipse,
   getSolarSarosNumber,
   isLunarEclipse,
@@ -1185,6 +1186,296 @@ describe('getSolarSarosNumber', () => {
     // displace its Saros number, while a date between the two eclipses of the 1st of June and the 1st of
     // July 2011 takes the Saros number of the nearer:
     expect(getSolarSarosNumber(new Date(iso))).toBe(saros)
+  })
+})
+
+/*****************************************************************************************************************/
+
+describe('getLunarSarosNumber', () => {
+  it('should be defined', () => {
+    expect(getLunarSarosNumber).toBeDefined()
+  })
+
+  // The expected Saros numbers are those of the NASA Five Millennium Catalog of Lunar Eclipses:
+  it.each([
+    {
+      iso: '1801-03-30T05:24:00Z',
+      saros: 119
+    },
+    {
+      iso: '1982-07-06T07:31:00Z',
+      saros: 129
+    },
+    {
+      iso: '2000-01-21T04:43:00Z',
+      saros: 124
+    },
+    {
+      iso: '2000-07-16T13:55:00Z',
+      saros: 129
+    },
+    {
+      iso: '2015-09-28T02:47:00Z',
+      saros: 137
+    },
+    {
+      iso: '2017-08-07T18:20:00Z',
+      saros: 119
+    },
+    {
+      iso: '2018-01-31T13:30:00Z',
+      saros: 124
+    },
+    {
+      iso: '2018-07-27T20:22:00Z',
+      saros: 129
+    },
+    {
+      iso: '2019-01-21T05:12:00Z',
+      saros: 134
+    },
+    {
+      iso: '2021-05-26T11:19:00Z',
+      saros: 121
+    },
+    {
+      iso: '2021-11-19T09:03:00Z',
+      saros: 126
+    },
+    {
+      iso: '2022-05-16T04:11:00Z',
+      saros: 131
+    },
+    {
+      iso: '2022-11-08T10:59:00Z',
+      saros: 136
+    },
+    {
+      iso: '2023-10-28T20:14:00Z',
+      saros: 146
+    },
+    {
+      iso: '2024-03-25T07:13:00Z',
+      saros: 113
+    },
+    {
+      iso: '2024-09-18T02:44:00Z',
+      saros: 118
+    },
+    {
+      iso: '2025-03-14T06:59:00Z',
+      saros: 123
+    },
+    {
+      iso: '2025-09-07T18:12:00Z',
+      saros: 128
+    },
+    {
+      iso: '2026-03-03T11:34:00Z',
+      saros: 133
+    },
+    {
+      iso: '2901-02-24T13:07:00Z',
+      saros: 157
+    }
+  ])('should return the Saros number $saros of the lunar eclipse at $iso', ({ iso, saros }) => {
+    expect(getLunarSarosNumber(new Date(iso))).toBe(saros)
+  })
+
+  it.each([
+    {
+      iso: '1803-02-06T17:10:00Z',
+      saros: 101
+    },
+    {
+      iso: '1803-03-08T11:17:00Z',
+      saros: 139
+    },
+    {
+      iso: '1904-03-02T03:02:00Z',
+      saros: 102
+    },
+    {
+      iso: '1904-03-31T12:32:00Z',
+      saros: 140
+    },
+    {
+      iso: '1908-06-14T14:06:00Z',
+      saros: 109
+    },
+    {
+      iso: '1908-07-13T21:33:00Z',
+      saros: 147
+    },
+    {
+      iso: '1915-01-31T04:57:00Z',
+      saros: 103
+    },
+    {
+      iso: '1915-03-01T18:19:00Z',
+      saros: 141
+    },
+    {
+      iso: '1915-07-26T12:24:00Z',
+      saros: 108
+    },
+    {
+      iso: '1915-08-24T21:27:00Z',
+      saros: 146
+    },
+    {
+      iso: '1973-06-15T20:50:00Z',
+      saros: 110
+    },
+    {
+      iso: '1973-07-15T11:38:00Z',
+      saros: 148
+    },
+    {
+      iso: '2002-05-26T12:03:00Z',
+      saros: 111
+    },
+    {
+      iso: '2002-06-24T21:27:00Z',
+      saros: 149
+    },
+    {
+      iso: '2009-07-07T09:38:00Z',
+      saros: 110
+    },
+    {
+      iso: '2009-08-06T00:39:00Z',
+      saros: 148
+    },
+    {
+      iso: '2013-04-25T20:07:00Z',
+      saros: 112
+    },
+    {
+      iso: '2013-05-25T04:10:00Z',
+      saros: 150
+    },
+    {
+      iso: '2020-06-05T19:25:00Z',
+      saros: 111
+    },
+    {
+      iso: '2020-07-05T04:30:00Z',
+      saros: 149
+    },
+    {
+      iso: '2027-08-17T07:14:00Z',
+      saros: 148
+    },
+    {
+      iso: '2903-01-04T23:07:00Z',
+      saros: 139
+    },
+    {
+      iso: '2903-02-03T09:41:00Z',
+      saros: 177
+    }
+  ])(
+    'should return the Saros number $saros of the lunar eclipse at $iso, one of two in its eclipse season',
+    ({ iso, saros }) => {
+      // Two lunar eclipses one lunation apart may share an eclipse season, e.g., the 5th of June and the
+      // 5th of July 2020, and the Saros number of the later is 38 more than that of the earlier:
+      expect(getLunarSarosNumber(new Date(iso))).toBe(saros)
+    }
+  )
+
+  it.each([
+    {
+      iso: '-001999-06-09T14:13:00Z',
+      saros: 17
+    },
+    {
+      iso: '-000599-02-24T12:20:00Z',
+      saros: 23
+    },
+    {
+      iso: '-000599-03-25T20:10:00Z',
+      saros: 61
+    },
+    {
+      iso: '-000599-08-19T22:12:00Z',
+      saros: 28
+    },
+    {
+      iso: '0001-06-22T12:08:00Z',
+      saros: 78
+    },
+    {
+      iso: '0001-11-17T19:31:00Z',
+      saros: 45
+    },
+    {
+      iso: '0001-12-17T08:21:00Z',
+      saros: 83
+    },
+    {
+      iso: '1007-11-03T19:31:00Z',
+      saros: 81
+    },
+    {
+      iso: '1007-12-03T06:04:00Z',
+      saros: 119
+    },
+    {
+      iso: '1014-06-21T16:55:00Z',
+      saros: 75
+    },
+    {
+      iso: '1014-07-20T23:45:00Z',
+      saros: 113
+    },
+    {
+      iso: '1022-07-22T06:55:00Z',
+      saros: 84
+    },
+    {
+      iso: '1022-08-20T14:51:00Z',
+      saros: 122
+    }
+  ])(
+    'should return the Saros number $saros of the ancient lunar eclipse at $iso',
+    ({ iso, saros }) => {
+      // N.B. The dates are given in the proleptic Gregorian calendar, where the catalogue gives them in the
+      // Julian calendar, e.g., the 24th of June 1 AD is the 22nd of June 1 AD:
+      expect(getLunarSarosNumber(new Date(iso))).toBe(saros)
+    }
+  )
+
+  it.each([
+    {
+      iso: '2022-10-12T00:00:00Z',
+      saros: 136
+    },
+    {
+      iso: '2022-11-01T00:00:00Z',
+      saros: 136
+    },
+    {
+      iso: '2022-11-15T00:00:00Z',
+      saros: 136
+    },
+    {
+      iso: '2022-12-05T00:00:00Z',
+      saros: 136
+    },
+    {
+      iso: '2020-06-15T00:00:00Z',
+      saros: 111
+    },
+    {
+      iso: '2020-06-25T00:00:00Z',
+      saros: 149
+    }
+  ])('should return the Saros number $saros of the lunar eclipse near $iso', ({ iso, saros }) => {
+    // The Full Moons a lunation either side of the 8th of November 2022 are not eclipses, and so they do
+    // not displace its Saros number, while a date between the two eclipses of the 5th of June and the 5th
+    // of July 2020 takes the Saros number of the nearer:
+    expect(getLunarSarosNumber(new Date(iso))).toBe(saros)
   })
 })
 
