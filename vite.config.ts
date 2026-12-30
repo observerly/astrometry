@@ -6,15 +6,13 @@
 
 /*****************************************************************************************************************/
 
-/// <reference types="vitest" />
-
-/*****************************************************************************************************************/
-
 import typescript from '@rollup/plugin-typescript'
 
 import { resolve } from 'path'
 
-import { type BuildOptions, defineConfig } from 'vite'
+import type { BuildOptions } from 'vite'
+
+import { defineConfig } from 'vitest/config'
 
 /*****************************************************************************************************************/
 
@@ -70,14 +68,14 @@ const modules = [
 
 const entrypoints = Object.assign(
   {
-    index: resolve(__dirname, 'src/index.ts')
+    index: resolve(import.meta.dirname, 'src/index.ts')
   },
   ...modules.map(module => {
     return {
-      [module]: resolve(__dirname, `src/${module}.ts`)
+      [module]: resolve(import.meta.dirname, `src/${module}.ts`)
     }
   })
-) satisfies NonNullable<BuildOptions['rollupOptions']>['input']
+) satisfies NonNullable<BuildOptions['rolldownOptions']>['input']
 
 /*****************************************************************************************************************/
 
@@ -101,22 +99,25 @@ export default defineConfig({
       // tsconfig includes the specs also, so as to typecheck them, which widens the inferred root
       // of the program to the workspace, and emits the declarations to dist/src rather than to
       // dist, where every "types" entry of the package resolves them:
-      tsconfig: resolve(__dirname, 'tsconfig.build.json')
+      tsconfig: resolve(import.meta.dirname, 'tsconfig.build.json')
     })
   ],
   resolve: {
     alias: {
-      '@': resolve(__dirname, '/src')
+      '@': resolve(import.meta.dirname, '/src')
     }
   },
   build: {
     outDir: './dist',
+    // N.B. The syntax of the package is held at ES2020, as the default target of vite is raised with
+    // each major version, and would otherwise raise that required of the consumer, e.g., to ??=:
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     lib: {
       // Could also be a dictionary or array of multiple entry points
       entry: entrypoints,
       name: '@observerly/astrometry'
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: ['./playground/*.ts'],
       input: entrypoints,
       output: {

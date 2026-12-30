@@ -293,8 +293,8 @@
     "@biomejs/biome": "2.6.4",
     "@changesets/cli": "^2.26.2",
     "@rollup/plugin-typescript": "^11.1.6",
-    "@types/node": "^20.11.19",
-    "@vitest/coverage-v8": "^2.0.4",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "path": "^0.12.7",
@@ -303,8 +303,8 @@
     "tslib": "^2.6.1",
     "tsx": "^4.16.2",
     "typescript": "5.3.3",
-    "vite": "^5.3.3",
-    "vitest": "^2.0.4"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc}": "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true"
