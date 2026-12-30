@@ -21,11 +21,10 @@ jobs:
       - name: Checkout 🛎
         uses: actions/checkout@v6
 
-      # N.B. pnpm is installed before node, as setup-node resolves the pnpm store so as to cache it:
+      # N.B. pnpm is installed before node, as setup-node resolves the pnpm store so as to cache it. Its
+      # version is that of "packageManager" in package.json:
       - name: Install pnpm 📦
         uses: pnpm/action-setup@v6
-        with:
-          version: 11.20.0
 
       # Setup .npmrc file to resolve the dependencies of the package from npm
       - name: Setup node env 🏗 and .npmrc file to resolve from npm

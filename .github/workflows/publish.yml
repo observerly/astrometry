@@ -34,8 +34,9 @@ jobs:
           # Defaults to the user or organization that owns the workflow file:
           scope: '@observerly'
 
+      # The version of pnpm is that of "packageManager" in package.json:
       - name: Install pnpm globally
-        run: npm install -g pnpm@11.20.0
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
 
       - name: Install project dependencies 👨🏻‍💻
         run: pnpm install
